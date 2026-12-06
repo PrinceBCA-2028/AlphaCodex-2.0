@@ -4,7 +4,6 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="google-site-verification" content="pD1w8gm6qp8JX7ioVI3-pt3UOBlXltmu7UpjEs9K8Yk" />
-  <meta name="google-site-verification" content="google4f9947f96644aa19.html" />
   <title>AlphaCodex 2.0 — Master Coding, One Problem at a Time</title>
   <link rel="stylesheet" href="css/style.css" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
@@ -77,14 +76,7 @@
         <a href="ai-assistant.html">AI Assistant</a>
       </div>
       <div class="nav-actions">
-        <div id="nav-user-menu" style="display:none;align-items:center;gap:.75rem;">
-          <div id="nav-user-avatar" class="avatar avatar-sm" style="background:linear-gradient(135deg,#6366f1,#22d3ee);color:#fff;">U</div>
-          <span id="nav-username" style="font-size:.875rem;font-weight:500;"></span>
-          <a href="dashboard.html" class="btn btn-sm btn-secondary">Dashboard</a>
-          <button onclick="logout()" class="btn btn-sm btn-ghost">Logout</button>
-        </div>
-        <a href="login.html" id="nav-login-btn" class="btn btn-sm btn-secondary">Login</a>
-        <a href="register.html" id="nav-register-btn" class="btn btn-sm btn-primary">Get Started</a>
+        <a href="problems.html" class="btn btn-sm btn-primary">Start Practicing</a>
       </div>
       <button class="nav-hamburger" id="nav-hamburger" aria-label="Menu">
         <span></span><span></span><span></span>
@@ -96,9 +88,7 @@
     <a href="problems.html">Problems</a>
     <a href="leaderboard.html">Leaderboard</a>
     <a href="ai-assistant.html">AI Assistant</a>
-    <a href="dashboard.html">Dashboard</a>
-    <a href="login.html">Login</a>
-    <a href="register.html">Get Started</a>
+    <a href="problems.html?difficulty=Easy">Start Practicing</a>
   </div>
 
   <!-- ── Hero ── -->
@@ -272,7 +262,7 @@
         <h2>Ready to Start Your <span class="gradient-text">Coding Journey?</span></h2>
         <p style="margin:1.25rem 0 2rem;">Start with the 100-problem set and track your own local practice progress.</p>
         <div style="display:flex;gap:1rem;justify-content:center;flex-wrap:wrap;">
-          <a href="register.html" class="btn btn-accent btn-lg"><i class="fa-solid fa-rocket"></i> Create Free Account</a>
+          <a href="problems.html" class="btn btn-accent btn-lg"><i class="fa-solid fa-rocket"></i> Browse Problems</a>
           <a href="problems.html" class="btn btn-secondary btn-lg"><i class="fa-solid fa-eye"></i> Browse Problems</a>
         </div>
       </div>
@@ -299,7 +289,6 @@
             <a href="problems.html">Problems</a>
             <a href="leaderboard.html">Leaderboard</a>
             <a href="ai-assistant.html">AI Assistant</a>
-            <a href="dashboard.html">Dashboard</a>
           </div>
         </div>
         <div>
@@ -332,6 +321,5 @@
   </footer>
 
   <script src="js/app.js"></script>
-  <script src="js/auth.js?v=20261206"></script>
 </body>
 </html>

@@ -232,6 +232,49 @@ const Storage = {
   }
 };
 
+const PRACTICE_STORAGE_KEYS = {
+  ATTEMPTED: 'alphacodex_attempted',
+  BOOKMARKS: 'alphacodex_bookmarks',
+};
+
+function getCurrentUser() {
+  return null;
+}
+
+function getAttemptedProblems() {
+  const value = Storage.get(PRACTICE_STORAGE_KEYS.ATTEMPTED);
+  return Array.isArray(value) ? value.filter(Number.isInteger) : [];
+}
+
+function markProblemAttempted(problemId) {
+  if (!Number.isInteger(problemId) || problemId < 1) return getAttemptedProblems();
+  const attempted = getAttemptedProblems();
+  if (!attempted.includes(problemId)) {
+    attempted.push(problemId);
+    Storage.set(PRACTICE_STORAGE_KEYS.ATTEMPTED, attempted);
+  }
+  return attempted;
+}
+
+function getBookmarkedProblems() {
+  const value = Storage.get(PRACTICE_STORAGE_KEYS.BOOKMARKS);
+  return Array.isArray(value) ? value.filter(Number.isInteger) : [];
+}
+
+function toggleBookmark(problemId) {
+  if (!Number.isInteger(problemId) || problemId < 1) return getBookmarkedProblems();
+  const bookmarks = getBookmarkedProblems();
+  const index = bookmarks.indexOf(problemId);
+  if (index >= 0) bookmarks.splice(index, 1);
+  else bookmarks.push(problemId);
+  Storage.set(PRACTICE_STORAGE_KEYS.BOOKMARKS, bookmarks);
+  return bookmarks;
+}
+
+function isProblemBookmarked(problemId) {
+  return getBookmarkedProblems().includes(problemId);
+}
+
 /* ── Debounce ── */
 function debounce(fn, delay = 300) {
   let timer;
