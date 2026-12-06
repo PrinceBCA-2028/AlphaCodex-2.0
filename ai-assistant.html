@@ -213,7 +213,7 @@
       <div class="chat-header">
         <div class="ai-avatar"><i class="fa-solid fa-robot"></i></div>
         <div>
-          <div style="font-weight:700;font-size:.95rem;">AlphaAI <span class="ai-status"></span></div>
+          <div style="font-weight:700;font-size:.95rem;">AlphaAI <span style="font-size:.72rem;color:var(--text-muted);">Local keyword assistant</span></div>
           <div style="font-size:.78rem;color:var(--text-muted);">Coding Assistant · Always Online</div>
         </div>
         <div style="margin-left:auto;display:flex;gap:.5rem;">
@@ -267,7 +267,7 @@
     let isTyping = false;
 
     // Welcome message
-    addAIMessage("Hey! 👋 I'm **AlphaAI**, your personal coding assistant.\n\nI can explain algorithms, debug your code, clarify concepts, and help with any programming language. What would you like to learn today?\n\nTry one of the quick prompts on the left, or just type your question!");
+    addAIMessage("Hey! 👋 I'm **AlphaAI**, a local keyword-based assistant.\n\nI can match common coding topics and show verified educational explanations. I am not a live AI API and will not inspect or execute your code.");
 
     function handleKey(e) {
       if (e.key === 'Enter' && !e.shiftKey) {

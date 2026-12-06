@@ -301,6 +301,10 @@
         <i class="fa-solid fa-circle-xmark"></i>
         <span id="error-msg">Something went wrong.</span>
       </div>
+      <div id="auth-setup-alert" class="error-alert" role="status" aria-live="polite" style="background:rgba(245,158,11,.1);border-color:rgba(245,158,11,.3);color:#fbbf24;">
+        <i class="fa-solid fa-triangle-exclamation"></i>
+        <span></span>
+      </div>
 
       <!-- ── Step 1: Account ── -->
       <div class="step-panel active" id="step-1">
@@ -312,7 +316,7 @@
             <label for="full-name">Full Name</label>
             <div class="input-wrap">
               <i class="fa-solid fa-user input-icon"></i>
-              <input type="text" id="full-name" placeholder="John Doe" autocomplete="name" />
+              <input type="text" id="full-name" placeholder="John Doe" autocomplete="name" maxlength="120" required />
             </div>
             <span class="field-error" id="err-name">Name is required.</span>
           </div>
@@ -320,7 +324,7 @@
             <label for="username">Username</label>
             <div class="input-wrap">
               <i class="fa-solid fa-at input-icon"></i>
-              <input type="text" id="username" placeholder="johndoe123" autocomplete="username" />
+              <input type="text" id="username" placeholder="johndoe123" autocomplete="username" minlength="3" maxlength="30" pattern="[A-Za-z0-9_]+" required />
             </div>
             <span class="field-error" id="err-username">Username must be 3+ chars (letters, numbers, _).</span>
           </div>
@@ -330,7 +334,7 @@
           <label for="email">Email Address</label>
           <div class="input-wrap">
             <i class="fa-solid fa-envelope input-icon"></i>
-            <input type="email" id="email" placeholder="you@example.com" autocomplete="email" />
+            <input type="email" id="email" placeholder="you@example.com" autocomplete="email" maxlength="254" required />
           </div>
           <span class="field-error" id="err-email">Please enter a valid email.</span>
         </div>
@@ -339,7 +343,7 @@
           <label for="password">Password</label>
           <div class="input-wrap">
             <i class="fa-solid fa-lock input-icon"></i>
-            <input type="password" id="password" placeholder="Minimum 8 characters" autocomplete="new-password"
+            <input type="password" id="password" placeholder="Minimum 8 characters" autocomplete="new-password" minlength="8" maxlength="128" required
               style="padding-right:2.5rem;" oninput="checkStrength(this.value)" />
             <button type="button" class="eye-toggle" id="eye1" onclick="togglePwd('password','eye1')" style="position:absolute;right:.875rem;background:none;border:none;color:var(--text-faint);cursor:pointer;font-size:.85rem;">
               <i class="fa-solid fa-eye"></i>
@@ -361,7 +365,7 @@
           <label for="confirm-pwd">Confirm Password</label>
           <div class="input-wrap">
             <i class="fa-solid fa-shield-halved input-icon"></i>
-            <input type="password" id="confirm-pwd" placeholder="Repeat your password" autocomplete="new-password"
+            <input type="password" id="confirm-pwd" placeholder="Repeat your password" autocomplete="new-password" minlength="8" maxlength="128" required
               style="padding-right:2.5rem;" />
             <button type="button" class="eye-toggle" id="eye2" onclick="togglePwd('confirm-pwd','eye2')" style="position:absolute;right:.875rem;background:none;border:none;color:var(--text-faint);cursor:pointer;font-size:.85rem;">
               <i class="fa-solid fa-eye"></i>
@@ -491,7 +495,7 @@
 
         <div class="terms-check" style="margin-top:1.5rem;">
           <input type="checkbox" id="terms" />
-          <label for="terms">I agree to AlphaCodex's <a href="#">Terms of Service</a> and <a href="#">Privacy Policy</a>. I understand my data is stored locally.</label>
+          <label for="terms">I understand that my profile is stored in AlphaCodex's Supabase project and that Supabase Auth manages my password. See the <a href="README.md">project privacy and setup notes</a>.</label>
         </div>
 
         <div class="step-nav">
@@ -515,9 +519,9 @@
 
 <script src="js/app.js"></script>
 <script src="js/auth.js"></script>
-<script src="js/database.js"></script>
 <script>
   redirectIfLoggedIn();
+  showAuthSetupStatus('auth-setup-alert');
 
   let currentStep = 1;
   let selectedLevel = '';
@@ -604,14 +608,14 @@
       const pwd      = document.getElementById('password').value;
       const cpwd     = document.getElementById('confirm-pwd').value;
 
-      if (!name) { showErr('err-name', 'full-name'); ok = false; }
-      if (!username || username.length < 3 || !/^[a-zA-Z0-9_]+$/.test(username)) {
+      if (!name || name.length > 120) { showErr('err-name', 'full-name'); ok = false; }
+      if (!username || username.length < 3 || username.length > 30 || !/^[a-zA-Z0-9_]+$/.test(username)) {
         showErr('err-username', 'username'); ok = false;
       }
-      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      if (!email || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
         showErr('err-email', 'email'); ok = false;
       }
-      if (!pwd || pwd.length < 8) { showErr('err-pwd', 'password'); ok = false; }
+      if (!pwd || pwd.length < 8 || pwd.length > 128) { showErr('err-pwd', 'password'); ok = false; }
       if (pwd !== cpwd) { showErr('err-cpwd', 'confirm-pwd'); ok = false; }
     }
 
@@ -634,10 +638,18 @@
 
   /* ── Register submit ── */
   async function handleRegister() {
+    if (!validateStep(1)) {
+      goStep(1);
+      return;
+    }
+    if (!validateStep(2)) {
+      goStep(2);
+      return;
+    }
     if (!validateStep(3)) return;
 
     if (!document.getElementById('terms').checked) {
-      showToast('Please accept the Terms of Service.', 'warning');
+      showToast('Please confirm that you understand how your account data is stored.', 'warning');
       return;
     }
 
@@ -660,27 +672,39 @@
       github:   document.getElementById('github').value.trim(),
     };
 
-    setTimeout(async () => {
-      let result;
-      try {
-        await AlphaDB.init();
-        result = await AlphaDB.registerUser(userData);
-      } catch {
-        result = register(userData);
-      }
-
+    try {
+      const result = await register(userData);
       btn.classList.remove('loading');
       btn.disabled = false;
 
       if (result.success) {
-        showToast('Account created! Welcome to AlphaCodex 🚀', 'success');
-        setTimeout(() => { window.location.href = 'dashboard.html'; }, 800);
+        if (result.session) {
+          showToast('Account created. Your email is verified.', 'success');
+          window.location.replace('dashboard.html');
+        } else {
+          alert.querySelector('i').className = 'fa-solid fa-circle-check';
+          alert.style.background = 'rgba(16,185,129,.1)';
+          alert.style.borderColor = 'rgba(16,185,129,.3)';
+          alert.style.color = '#34d399';
+          alert.classList.add('show');
+          document.getElementById('error-msg').textContent = 'Account created. Check your email for the verification link before signing in.';
+          document.getElementById('password').value = '';
+          document.getElementById('confirm-pwd').value = '';
+          goStep(1);
+        }
       } else {
+        alert.querySelector('i').className = 'fa-solid fa-circle-xmark';
+        alert.style.background = '';
+        alert.style.borderColor = '';
+        alert.style.color = '';
         alert.classList.add('show');
         document.getElementById('error-msg').textContent = result.message;
-        goStep(1);
+        if (/username/i.test(result.message)) goStep(1);
       }
-    }, 700);
+    } finally {
+      btn.classList.remove('loading');
+      btn.disabled = false;
+    }
   }
 
   /* ── Clear field errors on input ── */

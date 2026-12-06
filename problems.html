@@ -48,7 +48,7 @@
       <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem;">
         <div>
           <h1 style="font-size:1.6rem;">Problem Set</h1>
-          <p style="font-size:.875rem;margin-top:.25rem;">1000+ challenges across 20+ languages and topics</p>
+          <p style="font-size:.875rem;margin-top:.25rem;">100 structured challenges across Easy, Medium, and Hard levels</p>
         </div>
         <div style="display:flex;gap:.75rem;">
           <a href="ai-assistant.html" class="btn btn-sm btn-secondary"><i class="fa-solid fa-robot"></i> AI Help</a>
@@ -74,18 +74,12 @@
           <option>C++</option>
           <option>C</option>
           <option>TypeScript</option>
-          <option>React</option>
-          <option>SQL</option>
           <option>Go</option>
           <option>Rust</option>
           <option>Kotlin</option>
           <option>Swift</option>
           <option>PHP</option>
           <option>C#</option>
-          <option>Node.js</option>
-          <option>HTML</option>
-          <option>CSS</option>
-          <option>DSA</option>
         </select>
         <select id="filter-diff" class="form-input filter-select">
           <option value="">All Difficulties</option>
@@ -97,13 +91,13 @@
           <option value="">All Status</option>
           <option value="solved">Solved</option>
           <option value="unsolved">Unsolved</option>
+          <option value="attempted">Attempted</option>
+          <option value="bookmarked">Bookmarked</option>
         </select>
         <select id="filter-sort" class="form-input filter-select">
           <option value="id">Default</option>
           <option value="id-desc">Newest First</option>
           <option value="difficulty">By Difficulty</option>
-          <option value="acceptance">By Acceptance</option>
-          <option value="submissions">Most Attempted</option>
         </select>
         <button onclick="clearFilters()" class="btn btn-sm btn-ghost">
           <i class="fa-solid fa-xmark"></i> Clear
@@ -192,7 +186,7 @@
 
   <script src="js/app.js"></script>
   <script src="js/auth.js"></script>
-  <script src="js/problems-data.js"></script>
+  <script src="js/problems-data.js?v=20261206"></script>
   <script src="js/problems.js"></script>
   <script>
     function clearFilters() {

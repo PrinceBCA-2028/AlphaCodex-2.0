@@ -163,7 +163,7 @@ const PROBLEMS = [
     hints: ["Two pointer approach: track left max and right max", "Water at index i = min(leftMax, rightMax) - height[i]"],
     solution: { js: "function trap(height){\n  let l=0,r=height.length-1,lMax=0,rMax=0,water=0;\n  while(l<r){\n    if(height[l]<height[r]){\n      lMax=Math.max(lMax,height[l]);\n      water+=lMax-height[l]; l++;\n    } else {\n      rMax=Math.max(rMax,height[r]);\n      water+=rMax-height[r]; r--;\n    }\n  }\n  return water;\n}", python: "def trap(height):\n    l,r=0,len(height)-1\n    lMax=rMax=water=0\n    while l<r:\n        if height[l]<height[r]:\n            lMax=max(lMax,height[l])\n            water+=lMax-height[l]; l+=1\n        else:\n            rMax=max(rMax,height[r])\n            water+=rMax-height[r]; r-=1\n    return water", java: "public int trap(int[] height){\n    int l=0,r=height.length-1,lMax=0,rMax=0,water=0;\n    while(l<r){\n        if(height[l]<height[r]){lMax=Math.max(lMax,height[l]);water+=lMax-height[l];l++;}\n        else{rMax=Math.max(rMax,height[r]);water+=rMax-height[r];r--;}\n    }\n    return water;\n}", cpp: "int trap(vector<int>& h){\n    int l=0,r=h.size()-1,lM=0,rM=0,w=0;\n    while(l<r){\n        if(h[l]<h[r]){lM=max(lM,h[l]);w+=lM-h[l];l++;}\n        else{rM=max(rM,h[r]);w+=rM-h[r];r--;}\n    }\n    return w;\n}" },
     acceptance: 42, submissions: 16700
-  }
+  },
   {
     id: 17, title: "Longest Common Subsequence", difficulty: "Medium",
     language: ["JavaScript","Python","Java","C++"], tags: ["String","Dynamic Programming"], topic: "DSA",
@@ -514,7 +514,7 @@ const PROBLEMS = [
     id: 51, title: "CSS Animation", difficulty: "Medium",
     language: ["HTML","CSS"], tags: ["CSS","Animation","Keyframes"], topic: "HTML/CSS",
     description: "Create a loading spinner animation using pure CSS. The spinner should be a circular ring that rotates continuously. Add a pulsing effect to the center dot. Use CSS @keyframes and animation properties.",
-    examples: [{ input: "<div class='spinner'></div>", output: "Rotating circular spinner with pulsing center", explanation: "@keyframes rotate { to { transform: rotate(360deg) } }"." }],
+    examples: [{ input: "<div class='spinner'></div>", output: "Rotating circular spinner with pulsing center", explanation: "@keyframes rotate { to { transform: rotate(360deg) } }." }],
     constraints: ["No JavaScript", "Use @keyframes for all animations", "Cross-browser compatible"],
     hints: ["border-top-color for partial ring", "animation: spin 1s linear infinite"],
     solution: { js: ".spinner{width:48px;height:48px;position:relative;}\n.spinner::before{content:'';position:absolute;inset:0;border:4px solid #eee;border-top-color:#6366f1;border-radius:50%;animation:spin .8s linear infinite;}\n.spinner::after{content:'';position:absolute;inset:16px;background:#6366f1;border-radius:50%;animation:pulse 1s ease infinite;}\n@keyframes spin{to{transform:rotate(360deg)}}\n@keyframes pulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(.8);opacity:.5}}" },

@@ -136,8 +136,8 @@
     <div class="topbar-left">
       <a href="problems.html" class="back-btn"><i class="fa-solid fa-chevron-left"></i> Problems</a>
       <div class="topbar-divider"></div>
-      <a href="#" id="prev-btn" class="btn btn-icon btn-ghost btn-sm" title="Previous problem"><i class="fa-solid fa-angle-left"></i></a>
-      <a href="#" id="next-btn" class="btn btn-icon btn-ghost btn-sm" title="Next problem"><i class="fa-solid fa-angle-right"></i></a>
+      <a href="problems.html" id="prev-btn" class="btn btn-icon btn-ghost btn-sm" title="Previous problem"><i class="fa-solid fa-angle-left"></i></a>
+      <a href="problems.html" id="next-btn" class="btn btn-icon btn-ghost btn-sm" title="Next problem"><i class="fa-solid fa-angle-right"></i></a>
     </div>
     <div style="flex:1;min-width:0;">
       <div id="problem-header"></div>
@@ -182,42 +182,10 @@
 
         <!-- Discussion Tab -->
         <div class="tab-panel">
-          <div class="comment-card">
-            <div class="comment-header">
-              <div class="avatar avatar-sm" style="background:linear-gradient(135deg,#6366f1,#8b5cf6);color:#fff;">A</div>
-              <div>
-                <div style="font-size:.85rem;font-weight:600;">alice_codes</div>
-                <div style="font-size:.75rem;color:var(--text-muted);">2 days ago</div>
-              </div>
-              <div style="margin-left:auto;font-size:.8rem;color:var(--text-muted);">👍 24</div>
-            </div>
-            <p style="font-size:.875rem;color:var(--text-secondary);">Great problem! Key insight is using a hash map to get O(n) instead of nested loops. Took me a while to figure out the complement trick.</p>
-          </div>
-          <div class="comment-card">
-            <div class="comment-header">
-              <div class="avatar avatar-sm" style="background:linear-gradient(135deg,#22d3ee,#3b82f6);color:#fff;">P</div>
-              <div>
-                <div style="font-size:.85rem;font-weight:600;">priya_dev</div>
-                <div style="font-size:.75rem;color:var(--text-muted);">5 days ago</div>
-              </div>
-              <div style="margin-left:auto;font-size:.8rem;color:var(--text-muted);">👍 18</div>
-            </div>
-            <p style="font-size:.875rem;color:var(--text-secondary);">Python one-liner: <code style="font-family:var(--font-code);font-size:.8rem;background:var(--bg-tertiary);padding:.1rem .4rem;border-radius:3px;">return {v:i for i,v in enumerate(nums)}</code> then lookup the complement!</p>
-          </div>
-          <div class="comment-card">
-            <div class="comment-header">
-              <div class="avatar avatar-sm" style="background:linear-gradient(135deg,#10b981,#34d399);color:#fff;">J</div>
-              <div>
-                <div style="font-size:.85rem;font-weight:600;">jake_w</div>
-                <div style="font-size:.75rem;color:var(--text-muted);">1 week ago</div>
-              </div>
-              <div style="margin-left:auto;font-size:.8rem;color:var(--text-muted);">👍 11</div>
-            </div>
-            <p style="font-size:.875rem;color:var(--text-secondary);">For Java, don't use Integer == Integer for comparison, use .equals() or the primitive comparison will fail for numbers > 127 due to integer caching.</p>
-          </div>
-          <div style="margin-top:1rem;">
-            <textarea class="form-input" placeholder="Add a comment..." style="resize:none;height:80px;"></textarea>
-            <button class="btn btn-primary btn-sm" style="margin-top:.5rem;" onclick="showToast('Comments require an account!','info')">Post Comment</button>
+          <div style="text-align:center;padding:3rem;color:var(--text-muted);">
+            <i class="fa-solid fa-comments" style="font-size:2rem;margin-bottom:.75rem;"></i>
+            <h3>Discussion unavailable</h3>
+            <p style="font-size:.875rem;margin-top:.5rem;">Discussion data requires a configured database and authenticated users.</p>
           </div>
         </div>
       </div>
@@ -236,8 +204,10 @@
             <option value="typescript">TypeScript</option>
             <option value="go">Go</option>
             <option value="rust">Rust</option>
-            <option value="sql">SQL</option>
             <option value="php">PHP</option>
+            <option value="csharp">C#</option>
+            <option value="kotlin">Kotlin</option>
+            <option value="swift">Swift</option>
           </select>
           <button onclick="resetCode()" class="btn btn-sm btn-ghost" title="Reset to template">
             <i class="fa-solid fa-rotate-left"></i>
@@ -275,7 +245,7 @@
 
   <script src="js/app.js"></script>
   <script src="js/auth.js"></script>
-  <script src="js/problems-data.js"></script>
+  <script src="js/problems-data.js?v=20261206"></script>
   <!-- CodeMirror Core + Modes -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/javascript/javascript.min.js"></script>

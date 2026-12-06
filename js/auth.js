@@ -1,327 +1,440 @@
-/* ============================================================
-   AlphaCodex 2.0 — Authentication (auth.js)
-   ============================================================ */
-
+/* Supabase Auth boundary for the static GitHub Pages frontend. */
 'use strict';
 
 const AUTH_KEYS = {
-  USERS:        'alphacodex_users',
-  CURRENT_USER: 'alphacodex_current_user',
-  SUBMISSIONS:  'alphacodex_submissions',
-  PROGRESS:     'alphacodex_progress',
+  ATTEMPTED: 'alphacodex_attempted',
+  BOOKMARKS: 'alphacodex_bookmarks',
 };
 
-const DEMO_USERS = [
-  {
-    id: 1,
-    name: 'Demo Student',
-    username: 'demo',
-    email: 'demo@alphacodex.com',
-    password: 'demo123',
-    role: 'student',
-    points: 1250,
-    solved: 47,
-    streak: 7,
-    joined: '2024-01-15',
-    level: 'Intermediate',
-    language: 'JavaScript',
-    avatar: null,
-    solvedProblems: [1,2,3,4,5,6,7,8,9,10,12,15,18,20,22,25,28,30,32,35,38,40,42,45,48,50,52,55,58,60,62,65,68,70,72,75,78,80,82,85,88,90,92,95,98,100,102,105],
-  },
-  {
-    id: 2,
-    name: 'Admin User',
-    username: 'admin',
-    email: 'admin@alphacodex.com',
-    password: 'admin123',
-    role: 'admin',
-    points: 9999,
-    solved: 500,
-    streak: 100,
-    joined: '2023-01-01',
-    level: 'Advanced',
-    language: 'Python',
-    avatar: null,
-    solvedProblems: [],
-  },
-  {
-    id: 3,
-    name: 'Alice Chen',
-    username: 'alicechen',
-    email: 'alice@example.com',
-    password: 'alice123',
-    role: 'student',
-    points: 3420,
-    solved: 128,
-    streak: 23,
-    joined: '2023-11-10',
-    level: 'Advanced',
-    language: 'Python',
-    avatar: null,
-    solvedProblems: [],
-  },
-  {
-    id: 4,
-    name: 'Bob Martinez',
-    username: 'bobm',
-    email: 'bob@example.com',
-    password: 'bob123',
-    role: 'student',
-    points: 2850,
-    solved: 95,
-    streak: 14,
-    joined: '2023-12-05',
-    level: 'Intermediate',
-    language: 'Java',
-    avatar: null,
-    solvedProblems: [],
-  },
-  {
-    id: 5,
-    name: 'Priya Sharma',
-    username: 'priyasharma',
-    email: 'priya@example.com',
-    password: 'priya123',
-    role: 'student',
-    points: 4100,
-    solved: 182,
-    streak: 45,
-    joined: '2023-09-20',
-    level: 'Advanced',
-    language: 'C++',
-    avatar: null,
-    solvedProblems: [],
-  },
-  {
-    id: 6,
-    name: 'Jake Williams',
-    username: 'jakew',
-    email: 'jake@example.com',
-    password: 'jake123',
-    role: 'student',
-    points: 1750,
-    solved: 62,
-    streak: 9,
-    joined: '2024-02-01',
-    level: 'Beginner',
-    language: 'JavaScript',
-    avatar: null,
-    solvedProblems: [],
-  },
-  {
-    id: 7,
-    name: 'Sara Kim',
-    username: 'sarakim',
-    email: 'sara@example.com',
-    password: 'sara123',
-    role: 'student',
-    points: 5200,
-    solved: 240,
-    streak: 67,
-    joined: '2023-07-15',
-    level: 'Advanced',
-    language: 'Go',
-    avatar: null,
-    solvedProblems: [],
-  },
-  {
-    id: 8,
-    name: 'Liam Patel',
-    username: 'liampatel',
-    email: 'liam@example.com',
-    password: 'liam123',
-    role: 'student',
-    points: 980,
-    solved: 31,
-    streak: 5,
-    joined: '2024-03-10',
-    level: 'Beginner',
-    language: 'Python',
-    avatar: null,
-    solvedProblems: [],
-  },
-];
+const AUTH_SCRIPT_URL = document.currentScript
+  ? document.currentScript.src
+  : new URL('js/auth.js', window.location.href).href;
+const SUPABASE_CONFIG_URL = new URL('supabase-config.js', AUTH_SCRIPT_URL).href;
+const SUPABASE_SDK_URL = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js';
+const PRODUCTION_SITE_URL = 'https://princebca-2028.github.io/AlphaCodex-2.0/';
 
-/* ── Seed demo data if first run ── */
-function seedUsers() {
-  const existing = Storage.get(AUTH_KEYS.USERS);
-  if (!existing || !existing.length) {
-    Storage.set(AUTH_KEYS.USERS, DEMO_USERS);
+let configPromise = null;
+let clientPromise = null;
+let currentUser = null;
+
+function isServerSecretKey(key) {
+  if (/^(sb_secret_|service_role)/i.test(key)) return true;
+  const tokenParts = key.split('.');
+  if (tokenParts.length !== 3) return false;
+  try {
+    const payload = JSON.parse(atob(tokenParts[1].replace(/-/g, '+').replace(/_/g, '/')));
+    return payload.role === 'service_role';
+  } catch (error) {
+    return false;
   }
 }
 
-/* ── Get all users ── */
-function getAllUsers() {
-  return Storage.get(AUTH_KEYS.USERS) || DEMO_USERS;
+function loadScript(src, dataAttribute) {
+  return new Promise((resolve, reject) => {
+    const existing = document.querySelector(`script[${dataAttribute}]`);
+    if (existing) {
+      existing.addEventListener('load', resolve, { once: true });
+      existing.addEventListener('error', () => reject(new Error(`Unable to load ${src}`)), { once: true });
+      if (existing.dataset.loaded === 'true') resolve();
+      return;
+    }
+
+    const script = document.createElement('script');
+    script.src = src;
+    script.async = true;
+    script.setAttribute(dataAttribute, '');
+    script.addEventListener('load', () => {
+      script.dataset.loaded = 'true';
+      resolve();
+    }, { once: true });
+    script.addEventListener('error', () => reject(new Error(`Unable to load ${src}`)), { once: true });
+    document.head.appendChild(script);
+  });
 }
 
-/* ── Current user ── */
+async function getSupabaseConfig() {
+  if (!configPromise) {
+    configPromise = (async () => {
+      if (!window.ALPHACODEX_SUPABASE_CONFIG) {
+        await loadScript(SUPABASE_CONFIG_URL, 'data-alphacodex-supabase-config');
+      }
+
+      const config = window.ALPHACODEX_SUPABASE_CONFIG;
+      if (!config || !config.url || !config.publishableKey) return null;
+      if (isServerSecretKey(config.publishableKey)) {
+        throw new Error('A service_role/secret key cannot be used in frontend configuration. Use the publishable or anon key.');
+      }
+
+      const url = new URL(config.url);
+      const localHost = ['localhost', '127.0.0.1'].includes(url.hostname);
+      const isLocalFrontend = ['localhost', '127.0.0.1'].includes(window.location.hostname);
+      if (localHost && !isLocalFrontend) {
+        throw new Error('Production Supabase configuration cannot use a localhost URL.');
+      }
+      if (url.protocol !== 'https:' && !(localHost && isLocalFrontend)) {
+        throw new Error('Supabase must use HTTPS outside local development.');
+      }
+
+      return config;
+    })().catch(error => {
+      configPromise = null;
+      throw error;
+    });
+  }
+  return configPromise;
+}
+
+async function isSupabaseConfigured() {
+  const config = await getSupabaseConfig();
+  return Boolean(config);
+}
+
+async function showAuthSetupStatus(elementId) {
+  const notice = document.getElementById(elementId);
+  if (!notice) return;
+  try {
+    if (await isSupabaseConfigured()) return;
+    notice.textContent = 'Authentication is not configured yet. Add the Supabase project URL and publishable key to js/supabase-config.js.';
+  } catch (error) {
+    notice.textContent = `Authentication configuration error: ${error.message}`;
+  }
+  notice.classList.add('show');
+}
+
+async function getSupabaseClient() {
+  if (!clientPromise) {
+    clientPromise = (async () => {
+      const config = await getSupabaseConfig();
+      if (!config) {
+        throw new Error('Supabase is not configured. Add your project URL and publishable key in js/supabase-config.js.');
+      }
+
+      if (!window.supabase) {
+        await loadScript(SUPABASE_SDK_URL, 'data-alphacodex-supabase-sdk');
+      }
+      if (!window.supabase || typeof window.supabase.createClient !== 'function') {
+        throw new Error('Supabase client library did not load. Check your network connection and CDN access.');
+      }
+
+      return window.supabase.createClient(config.url, config.publishableKey, {
+        auth: {
+          autoRefreshToken: true,
+          detectSessionInUrl: true,
+          flowType: 'pkce',
+          persistSession: true,
+        },
+      });
+    })().catch(error => {
+      clientPromise = null;
+      throw error;
+    });
+  }
+  return clientPromise;
+}
+
+function getAuthRedirectUrl(page) {
+  if (['localhost', '127.0.0.1'].includes(window.location.hostname)) {
+    return new URL(page, window.location.href).href;
+  }
+  return new URL(page, PRODUCTION_SITE_URL).href;
+}
+
+function getSafeNextPath(fallback = 'dashboard.html') {
+  const requested = new URLSearchParams(window.location.search).get('next');
+  if (!requested || requested.startsWith('/') || requested.includes('\\') || requested.includes(':')) {
+    return fallback;
+  }
+
+  const destination = new URL(requested, window.location.href);
+  if (destination.origin !== window.location.origin || !/^[a-z0-9-]+\.html$/i.test(destination.pathname.split('/').pop())) {
+    return fallback;
+  }
+  return `${destination.pathname.split('/').pop()}${destination.search}${destination.hash}`;
+}
+
+function mapProfile(authUser, profile) {
+  return {
+    id: authUser.id,
+    name: profile.full_name,
+    full_name: profile.full_name,
+    username: profile.username,
+    email: profile.email,
+    avatar_url: profile.avatar_url,
+    level: profile.experience_level,
+    language: profile.preferred_language,
+    role: authUser.app_metadata && authUser.app_metadata.role === 'admin' ? 'admin' : 'user',
+  };
+}
+
+async function loadCurrentProfile(client, authUser) {
+  const { data, error } = await client
+    .from('profiles')
+    .select('id, full_name, username, email, avatar_url, experience_level, preferred_language, created_at')
+    .eq('id', authUser.id)
+    .single();
+
+  if (error) {
+    currentUser = null;
+    throw new Error('Your account is authenticated, but its profile could not be loaded. Apply database/supabase-profiles.sql and confirm its trigger and RLS policies are active.');
+  }
+
+  currentUser = mapProfile(authUser, data);
+  return currentUser;
+}
+
+async function refreshCurrentUser() {
+  const client = await getSupabaseClient();
+  const { data, error } = await client.auth.getUser();
+  if (error) {
+    currentUser = null;
+    throw new Error(error.message || 'Unable to verify your session.');
+  }
+  if (!data.user) {
+    currentUser = null;
+    return null;
+  }
+  return loadCurrentProfile(client, data.user);
+}
+
 function getCurrentUser() {
-  return Storage.get(AUTH_KEYS.CURRENT_USER);
+  return currentUser;
 }
 
 function isLoggedIn() {
-  return getCurrentUser() !== null;
+  return Boolean(currentUser);
 }
 
 function isAdmin() {
-  const u = getCurrentUser();
-  return u && u.role === 'admin';
+  return Boolean(currentUser && currentUser.role === 'admin');
 }
 
-/* ── Login ── */
-function login(email, password) {
-  seedUsers();
-  const users = getAllUsers();
-  const user = users.find(u => u.email.toLowerCase() === email.toLowerCase() && u.password === password);
-  if (!user) return { success: false, message: 'Invalid email or password.' };
+function getAuthErrorMessage(error, action) {
+  const message = (error && error.message) || 'The authentication request could not be completed.';
+  const code = error && error.code;
 
-  const sessionUser = { ...user };
-  delete sessionUser.password;
-  Storage.set(AUTH_KEYS.CURRENT_USER, sessionUser);
-  return { success: true, user: sessionUser };
-}
-
-/* ── Register ── */
-function register(userData) {
-  seedUsers();
-  const users = getAllUsers();
-
-  if (users.find(u => u.email.toLowerCase() === userData.email.toLowerCase())) {
-    return { success: false, message: 'An account with this email already exists.' };
+  if (code === '23505' || /profiles_username/i.test(message) || /username.*(taken|duplicate|already exists)/i.test(message)) {
+    return 'That username is already in use. Choose another username.';
   }
-  if (users.find(u => u.username.toLowerCase() === userData.username.toLowerCase())) {
-    return { success: false, message: 'This username is already taken.' };
+  if (['user_already_exists', 'email_exists', 'email_address_exists'].includes(code) || /user already registered|email.*already.*(registered|exists)/i.test(message)) {
+    return 'An account with this email already exists. Sign in or reset your password.';
   }
-
-  const newUser = {
-    id: Date.now(),
-    name: userData.name,
-    username: userData.username,
-    email: userData.email,
-    password: userData.password,
-    role: 'student',
-    points: 0,
-    solved: 0,
-    streak: 0,
-    joined: new Date().toISOString().split('T')[0],
-    level: userData.level || 'Beginner',
-    language: userData.language || 'JavaScript',
-    avatar: null,
-    solvedProblems: [],
-  };
-
-  users.push(newUser);
-  Storage.set(AUTH_KEYS.USERS, users);
-
-  const sessionUser = { ...newUser };
-  delete sessionUser.password;
-  Storage.set(AUTH_KEYS.CURRENT_USER, sessionUser);
-
-  return { success: true, user: sessionUser };
+  if (/invalid login credentials/i.test(message)) {
+    return 'Email or password is incorrect.';
+  }
+  if (/email not confirmed/i.test(message)) {
+    return 'Verify your email address using the link we sent before signing in.';
+  }
+  if (action === 'register' && /database error saving new user/i.test(message)) {
+    return 'Supabase could not create the profile. Check the profiles trigger and make sure the username is available.';
+  }
+  return message;
 }
 
-/* ── Logout ── */
-function logout() {
-  Storage.remove(AUTH_KEYS.CURRENT_USER);
-  window.location.href = 'index.html';
-}
+async function login(email, password) {
+  try {
+    if (typeof email !== 'string' || email.trim().length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) || typeof password !== 'string' || !password || password.length > 128) {
+      return { success: false, message: 'Enter a valid email address and password.' };
+    }
+    const client = await getSupabaseClient();
+    const { error } = await client.auth.signInWithPassword({
+      email: email.trim().toLowerCase(),
+      password,
+    });
+    if (error) return { success: false, message: getAuthErrorMessage(error, 'login') };
 
-/* ── Update progress ── */
-function updateProgress(problemId) {
-  const user = getCurrentUser();
-  if (!user) return;
-
-  const users = getAllUsers();
-  const idx = users.findIndex(u => u.id === user.id);
-  if (idx === -1) return;
-
-  const solved = users[idx].solvedProblems || [];
-  if (!solved.includes(problemId)) {
-    solved.push(problemId);
-    users[idx].solvedProblems = solved;
-    users[idx].solved = solved.length;
-    users[idx].points = (users[idx].points || 0) + 10;
-    Storage.set(AUTH_KEYS.USERS, users);
-
-    // Update session
-    const updatedSession = { ...users[idx] };
-    delete updatedSession.password;
-    Storage.set(AUTH_KEYS.CURRENT_USER, updatedSession);
-
-    // Record submission
-    recordSubmission(user.id, problemId, 'Accepted');
+    const user = await refreshCurrentUser();
+    if (!user) return { success: false, message: 'Supabase did not return an authenticated user.' };
+    return { success: true, user };
+  } catch (error) {
+    return { success: false, message: getAuthErrorMessage(error, 'login') };
   }
 }
 
-/* ── Record submission ── */
-function recordSubmission(userId, problemId, status) {
-  const submission = {
-    id: genId(),
-    userId,
-    problemId,
-    status,
-    timestamp: new Date().toISOString(),
-    language: getCurrentUser()?.language || 'JavaScript',
-    runtime: Math.floor(Math.random() * 80) + 20 + ' ms',
-    memory: (Math.random() * 20 + 30).toFixed(1) + ' MB',
-  };
-  Storage.append(AUTH_KEYS.SUBMISSIONS, submission);
-  return submission;
+async function register(userData) {
+  try {
+    const input = userData && typeof userData === 'object' ? userData : {};
+    const fullName = typeof input.name === 'string' ? input.name.trim() : '';
+    const username = typeof input.username === 'string' ? input.username.trim().toLowerCase() : '';
+    const email = typeof input.email === 'string' ? input.email.trim().toLowerCase() : '';
+    if (!fullName || fullName.length > 120) {
+      return { success: false, message: 'Enter a name between 1 and 120 characters.' };
+    }
+    if (!/^[a-z0-9_]{3,30}$/.test(username)) {
+      return { success: false, message: 'Username must be 3-30 characters using letters, numbers, or underscores.' };
+    }
+    if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return { success: false, message: 'Enter a valid email address.' };
+    }
+    if (typeof input.password !== 'string' || input.password.length < 8 || input.password.length > 128) {
+      return { success: false, message: 'Password must be between 8 and 128 characters.' };
+    }
+
+    const client = await getSupabaseClient();
+    const { data, error } = await client.auth.signUp({
+      email,
+      password: input.password,
+      options: {
+        data: {
+          full_name: fullName,
+          username,
+          experience_level: ['Beginner', 'Intermediate', 'Advanced'].includes(input.level) ? input.level : 'Beginner',
+          preferred_language: typeof input.language === 'string' && input.language.length > 0 && input.language.length <= 60 ? input.language : 'JavaScript',
+        },
+        emailRedirectTo: getAuthRedirectUrl('login.html?verified=1'),
+      },
+    });
+    if (error) return { success: false, message: getAuthErrorMessage(error, 'register') };
+    if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+      return { success: false, message: 'An account with this email already exists. Sign in or reset your password.' };
+    }
+    if (!data.user) return { success: false, message: 'Supabase did not return a user after signup.' };
+    return { success: true, user: data.user, session: data.session };
+  } catch (error) {
+    return { success: false, message: getAuthErrorMessage(error, 'register') };
+  }
 }
 
-/* ── Get user's solved problems ── */
-function getSolvedProblems(userId) {
-  const users = getAllUsers();
-  const user = users.find(u => u.id === userId);
-  return user ? (user.solvedProblems || []) : [];
+async function requestPasswordReset(email) {
+  try {
+    if (typeof email !== 'string' || email.trim().length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      return { success: false, message: 'Enter a valid email address.' };
+    }
+    const client = await getSupabaseClient();
+    const { error } = await client.auth.resetPasswordForEmail(email.trim().toLowerCase(), {
+      redirectTo: getAuthRedirectUrl('reset-password.html'),
+    });
+    if (error) return { success: false, message: getAuthErrorMessage(error, 'reset') };
+    return { success: true };
+  } catch (error) {
+    return { success: false, message: getAuthErrorMessage(error, 'reset') };
+  }
 }
 
-/* ── Route guard: require login ── */
-function requireAuth() {
-  if (!isLoggedIn()) {
-    window.location.href = 'login.html';
+async function updatePassword(password) {
+  try {
+    if (typeof password !== 'string' || password.length < 8 || password.length > 128) {
+      return { success: false, message: 'Password must be between 8 and 128 characters.' };
+    }
+    const client = await getSupabaseClient();
+    const { data: userData, error: userError } = await client.auth.getUser();
+    if (userError) return { success: false, message: getAuthErrorMessage(userError, 'reset') };
+    if (!userData.user) return { success: false, message: 'This password reset link is invalid or has expired. Request a new one.' };
+
+    const { error } = await client.auth.updateUser({ password });
+    if (error) return { success: false, message: getAuthErrorMessage(error, 'reset') };
+    return { success: true };
+  } catch (error) {
+    return { success: false, message: getAuthErrorMessage(error, 'reset') };
+  }
+}
+
+async function logout(redirectTo = 'index.html') {
+  try {
+    const client = await getSupabaseClient();
+    const { error } = await client.auth.signOut();
+    if (error) throw error;
+    currentUser = null;
+    window.location.href = redirectTo;
+  } catch (error) {
+    showToast(`Unable to sign out: ${getAuthErrorMessage(error, 'logout')}`, 'error');
+  }
+}
+
+function getAllUsers() {
+  return [];
+}
+
+async function requireAuth() {
+  try {
+    const user = await refreshCurrentUser();
+    if (user) return true;
+    window.location.replace(`login.html?next=${encodeURIComponent(window.location.pathname.split('/').pop() || 'dashboard.html')}`);
+    return false;
+  } catch (error) {
+    showToast(getAuthErrorMessage(error, 'guard'), 'error');
+    if (/not configured/i.test(error.message)) {
+      window.location.replace(`login.html?next=${encodeURIComponent(window.location.pathname.split('/').pop() || 'dashboard.html')}`);
+    }
     return false;
   }
-  return true;
 }
 
-/* ── Route guard: require admin ── */
-function requireAdmin() {
-  if (!isLoggedIn()) { window.location.href = 'login.html'; return false; }
-  if (!isAdmin()) { window.location.href = 'dashboard.html'; return false; }
-  return true;
+async function requireAdmin() {
+  if (!await requireAuth()) return false;
+  if (isAdmin()) return true;
+  showToast('Administrator access is not assigned to this account.', 'error');
+  window.location.replace('dashboard.html');
+  return false;
 }
 
-/* ── Redirect if already logged in ── */
-function redirectIfLoggedIn() {
-  if (isLoggedIn()) {
-    window.location.href = isAdmin() ? 'admin.html' : 'dashboard.html';
+async function redirectIfLoggedIn() {
+  try {
+    if (!await isSupabaseConfigured()) return false;
+    const user = await refreshCurrentUser();
+    if (!user) return false;
+    window.location.replace(getSafeNextPath(user.role === 'admin' ? 'admin.html' : 'dashboard.html'));
+    return true;
+  } catch (error) {
+    console.error('Unable to verify the existing Supabase session:', error);
+    return false;
   }
 }
 
-/* ── Update nav for auth state ── */
-function updateNavAuth() {
-  const user = getCurrentUser();
+async function updateNavAuth() {
   const loginBtn = document.getElementById('nav-login-btn');
   const registerBtn = document.getElementById('nav-register-btn');
   const userMenu = document.getElementById('nav-user-menu');
-  const userNameEl = document.getElementById('nav-username');
+  if (loginBtn) loginBtn.style.display = '';
+  if (registerBtn) registerBtn.style.display = '';
+  if (userMenu) userMenu.style.display = 'none';
 
-  if (user) {
+  try {
+    if (!await isSupabaseConfigured()) return;
+    const user = await refreshCurrentUser();
+    if (!user) return;
+
     if (loginBtn) loginBtn.style.display = 'none';
     if (registerBtn) registerBtn.style.display = 'none';
     if (userMenu) {
       userMenu.style.display = 'flex';
-      if (userNameEl) userNameEl.textContent = user.username;
+      const name = document.getElementById('nav-username');
+      const avatar = document.getElementById('nav-user-avatar');
+      if (name) name.textContent = user.name;
+      if (avatar) avatar.textContent = getAvatarInitial(user.name);
     }
-  } else {
-    if (userMenu) userMenu.style.display = 'none';
+  } catch (error) {
+    console.error('Unable to load the signed-in user navigation:', error);
   }
 }
 
-// Auto-seed and update nav on load
-document.addEventListener('DOMContentLoaded', () => {
-  seedUsers();
-  updateNavAuth();
-});
+function markProblemAttempted(problemId) {
+  const attempted = Storage.get(AUTH_KEYS.ATTEMPTED) || [];
+  if (!attempted.includes(problemId)) {
+    attempted.push(problemId);
+    Storage.set(AUTH_KEYS.ATTEMPTED, attempted);
+  }
+  return attempted;
+}
+
+function getAttemptedProblems() {
+  return Storage.get(AUTH_KEYS.ATTEMPTED) || [];
+}
+
+function toggleBookmark(problemId) {
+  const bookmarks = Storage.get(AUTH_KEYS.BOOKMARKS) || [];
+  const index = bookmarks.indexOf(problemId);
+  if (index >= 0) bookmarks.splice(index, 1);
+  else bookmarks.push(problemId);
+  Storage.set(AUTH_KEYS.BOOKMARKS, bookmarks);
+  return bookmarks;
+}
+
+function getBookmarkedProblems() {
+  return Storage.get(AUTH_KEYS.BOOKMARKS) || [];
+}
+
+function isProblemBookmarked(problemId) {
+  return getBookmarkedProblems().includes(problemId);
+}
+
+document.addEventListener('DOMContentLoaded', updateNavAuth);

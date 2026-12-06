@@ -146,11 +146,10 @@
 
     function getLeaderboardData(tab) {
       const users = getAllUsers().filter(u => u.role !== 'admin');
-      const factor = tab === 'weekly' ? 0.1 : tab === 'monthly' ? 0.3 : 1;
       return users.map(u => ({
         ...u,
-        displaySolved: Math.floor((u.solved || 0) * factor + (tab === 'weekly' ? Math.random() * 5 : tab === 'monthly' ? Math.random() * 20 : 0)),
-        displayPoints: Math.floor((u.points || 0) * factor),
+        displaySolved: u.solved || 0,
+        displayPoints: u.points || 0,
       })).sort((a, b) => b.displaySolved - a.displaySolved);
     }
 
@@ -166,7 +165,11 @@
       const data = getLeaderboardData(currentTab);
       const top3 = data.slice(0, 3);
       const podium = document.getElementById('podium');
-      if (!podium || top3.length < 3) return;
+      if (!podium) return;
+      if (top3.length === 0) {
+        podium.innerHTML = '<p style="color:var(--text-muted);">No real rankings available yet. Rankings require authenticated user data.</p>';
+        return;
+      }
 
       const order = [top3[1], top3[0], top3[2]]; // silver, gold, bronze
       const configs = [

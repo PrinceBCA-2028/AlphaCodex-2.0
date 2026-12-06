@@ -16,10 +16,10 @@ const LANG_MODES = {
   typescript: 'text/typescript',
   go:         'text/x-go',
   rust:       'text/x-rustsrc',
-  sql:        'text/x-sql',
   php:        'text/x-php',
   swift:      'text/x-swift',
   kotlin:     'text/x-kotlin',
+  csharp:     'text/x-csharp',
 };
 
 const LANG_TEMPLATES = {
@@ -30,8 +30,11 @@ const LANG_TEMPLATES = {
   c:          '// C Solution\n#include <stdio.h>\n\nint main() {\n    // Write your code here\n    return 0;\n}\n',
   typescript: '// TypeScript Solution\nfunction solution(): void {\n    // Write your code here\n}\n',
   go:         '// Go Solution\npackage main\n\nfunc solution() {\n    // Write your code here\n}\n',
-  sql:        '-- SQL Solution\nSELECT *\nFROM table_name\nWHERE condition;\n',
   php:        '<?php\n// PHP Solution\nfunction solution() {\n    // Write your code here\n}\n',
+  rust:       'fn solution() {\n    // Write your code here\n}\n\nfn main() {\n    solution();\n}\n',
+  csharp:     'using System;\n\nclass Solution {\n    static void Main() {\n        // Write your code here\n    }\n}\n',
+  kotlin:     'fun solution() {\n    // Write your code here\n}\n\nfun main() {\n    solution()\n}\n',
+  swift:      'func solution() {\n    // Write your code here\n}\n',
 };
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -66,14 +69,10 @@ function renderProblem(p) {
         <span style="font-size:.85rem;color:var(--text-muted);">#${p.id}</span>
         ${getDifficultyBadge(p.difficulty)}
         ${(p.tags||[]).map(t => `<span class="chip" style="font-size:.72rem;">${t}</span>`).join('')}
-        ${(p.language||[]).map(l => `<span class="chip" style="font-size:.72rem;border-color:rgba(34,211,238,.3);color:var(--color-accent);">${l}</span>`).join('')}
+        ${(p.language||[]).filter(l => ['C','C++','Java','Python','JavaScript','TypeScript','C#','PHP','Go','Rust','Kotlin','Swift'].includes(l)).map(l => `<span class="chip" style="font-size:.72rem;border-color:rgba(34,211,238,.3);color:var(--color-accent);">${sanitize(l)}</span>`).join('')}
       </div>
       <h1 style="font-size:1.5rem;margin-bottom:.5rem;">${sanitize(p.title)}</h1>
-      <div style="display:flex;align-items:center;gap:1.25rem;font-size:.8rem;color:var(--text-muted);">
-        <span><i class="fa-solid fa-users"></i> ${formatNumber(p.submissions)} submissions</span>
-        <span><i class="fa-solid fa-check-circle" style="color:var(--color-success);"></i> ${p.acceptance}% acceptance</span>
-        <span><i class="fa-solid fa-tag"></i> ${p.topic || 'DSA'}</span>
-      </div>
+      <div style="font-size:.8rem;color:var(--text-muted);"><i class="fa-solid fa-tag"></i> ${sanitize(p.topic || 'DSA')}</div>
     `;
   }
 
@@ -255,130 +254,28 @@ function initLangSelector() {
 function runCode() {
   const output = document.getElementById('output-panel');
   if (!output) return;
-
-  const code = getEditorCode();
-
+  if (currentProblem) markProblemAttempted(currentProblem.id);
   output.style.display = 'block';
   output.innerHTML = `
-    <div style="display:flex;align-items:center;gap:.5rem;margin-bottom:.75rem;">
-      <span class="spinner spinner-sm"></span>
-      <span style="font-size:.85rem;color:var(--text-muted);">Running test cases...</span>
-    </div>
-  `;
-
-  setTimeout(() => {
-    // Simulate test case results
-    const tests = currentProblem?.examples || [{ input: 'test', output: 'pass' }];
-    const passed = Math.floor(tests.length * 0.8) + 1;
-    const total = tests.length;
-
-    let resultsHtml = '';
-    tests.forEach((t, i) => {
-      const pass = i < passed || Math.random() > 0.3;
-      resultsHtml += `
-        <div style="display:flex;align-items:center;gap:.75rem;padding:.6rem .75rem;background:var(--bg-tertiary);border-radius:var(--radius-sm);margin-bottom:.5rem;border-left:3px solid ${pass ? 'var(--color-success)' : 'var(--color-danger)'};">
-          <i class="fa-solid ${pass ? 'fa-check' : 'fa-xmark'}" style="color:${pass ? 'var(--color-success)' : 'var(--color-danger)'}"></i>
-          <div style="font-size:.8rem;flex:1;">
-            <div style="font-family:var(--font-code);">Input: ${sanitize(String(t.input)).slice(0,50)}</div>
-            <div style="font-family:var(--font-code);color:${pass ? 'var(--color-success)' : 'var(--color-danger)'};">
-              ${pass ? 'Expected: ' + sanitize(String(t.output)).slice(0,40) : 'Wrong Answer'}
-            </div>
-          </div>
-          <span style="font-size:.75rem;font-weight:600;color:${pass ? 'var(--color-success)' : 'var(--color-danger)'};">${pass ? 'PASS' : 'FAIL'}</span>
-        </div>
-      `;
-    });
-
-    output.innerHTML = `
-      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.75rem;">
-        <div style="font-size:.875rem;font-weight:600;">
-          <i class="fa-solid fa-flask" style="color:var(--color-primary);margin-right:.4rem;"></i>
-          Test Results
-        </div>
-        <span style="font-size:.8rem;color:var(--text-muted);">${passed}/${total} passed</span>
-      </div>
-      ${resultsHtml}
-      <div style="margin-top:.75rem;padding:.75rem;background:rgba(16,185,129,.08);border-radius:var(--radius-sm);font-size:.8rem;">
-        <i class="fa-solid fa-clock" style="color:var(--color-muted);margin-right:.4rem;"></i>
-        Runtime: ${Math.floor(Math.random()*80)+20}ms &nbsp;|&nbsp;
-        <i class="fa-solid fa-memory"></i> Memory: ${(Math.random()*20+30).toFixed(1)}MB
-      </div>
-    `;
-    showToast('Code ran successfully!', 'info');
-  }, 1000);
+    <div style="padding:.25rem;">
+      <h3 style="font-size:.9rem;margin-bottom:.5rem;">Code execution unavailable</h3>
+      <p style="font-size:.82rem;color:var(--text-muted);">Run and Submit require a sandboxed code execution service such as Judge0. No code was executed and no test result was generated.</p>
+    </div>`;
+  showToast('Execution unavailable until Judge0 is connected.', 'warning');
 }
 
 /* ── Submit Code ── */
 function submitCode() {
-  if (!isLoggedIn()) {
-    showToast('Please login to submit!', 'warning');
-    setTimeout(() => window.location.href = 'login.html', 1200);
-    return;
-  }
-
-  const submitBtn = document.getElementById('submit-btn');
-  if (submitBtn) {
-    submitBtn.innerHTML = '<span class="spinner spinner-sm"></span> Submitting...';
-    submitBtn.disabled = true;
-  }
-
+  if (currentProblem) markProblemAttempted(currentProblem.id);
   const output = document.getElementById('output-panel');
-  if (output) output.style.display = 'block';
-
-  setTimeout(() => {
-    const accepted = Math.random() > 0.2;
-    const user = getCurrentUser();
-    const solved = new Set(user?.solvedProblems || []);
-    const alreadySolved = solved.has(currentProblem.id);
-
-    if (accepted) {
-      if (!alreadySolved) {
-        updateProgress(currentProblem.id);
-        showToast('🎉 Accepted! +10 points earned!', 'success', 4000);
-      } else {
-        showToast('✅ Accepted! Already solved.', 'success');
-      }
-
-      if (output) {
-        output.innerHTML = `
-          <div style="text-align:center;padding:1.5rem;">
-            <div style="font-size:3rem;margin-bottom:.75rem;">🎉</div>
-            <h3 style="color:var(--color-success);margin-bottom:.5rem;">Accepted!</h3>
-            <p style="font-size:.875rem;color:var(--text-muted);margin-bottom:1.25rem;">
-              All test cases passed.<br>Runtime: ${Math.floor(Math.random()*80)+20}ms | Memory: ${(Math.random()*20+30).toFixed(1)}MB
-            </p>
-            <div style="display:flex;gap:.75rem;justify-content:center;flex-wrap:wrap;">
-              <button onclick="showSolutionTab()" class="btn btn-sm btn-secondary"><i class="fa-solid fa-eye"></i> View Solution</button>
-              <a href="problems.html" class="btn btn-sm btn-primary"><i class="fa-solid fa-forward"></i> Next Problem</a>
-            </div>
-          </div>
-        `;
-      }
-    } else {
-      if (output) {
-        const errors = ['Wrong Answer', 'Time Limit Exceeded', 'Runtime Error'];
-        const err = errors[Math.floor(Math.random() * errors.length)];
-        output.innerHTML = `
-          <div style="text-align:center;padding:1.5rem;">
-            <div style="font-size:3rem;margin-bottom:.75rem;">❌</div>
-            <h3 style="color:var(--color-danger);margin-bottom:.5rem;">${err}</h3>
-            <p style="font-size:.875rem;color:var(--text-muted);margin-bottom:1.25rem;">
-              ${err === 'Wrong Answer' ? 'Your output doesn\'t match expected output for some test cases.' :
-                err === 'Time Limit Exceeded' ? 'Your solution exceeded the time limit. Try a more efficient approach.' :
-                'An error occurred while running your code.'}
-            </p>
-            <a href="ai-assistant.html" class="btn btn-sm btn-secondary"><i class="fa-solid fa-robot"></i> Get AI Help</a>
-          </div>
-        `;
-      }
-      showToast('Not all test cases passed. Keep trying!', 'warning');
-    }
-
-    if (submitBtn) {
-      submitBtn.innerHTML = '<i class="fa-solid fa-paper-plane"></i> Submit';
-      submitBtn.disabled = false;
-    }
-  }, 1500);
+  if (!output) return;
+  output.style.display = 'block';
+  output.innerHTML = `
+    <div style="padding:.25rem;">
+      <h3 style="font-size:.9rem;margin-bottom:.5rem;">Submission unavailable</h3>
+      <p style="font-size:.82rem;color:var(--text-muted);">Secure submission requires account authentication and a sandboxed Judge0/backend integration. This attempt was recorded locally, but no solution was judged or marked solved.</p>
+    </div>`;
+  showToast('Submission unavailable until a secure execution backend is connected.', 'warning');
 }
 
 function showSolutionTab() {

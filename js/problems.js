@@ -51,6 +51,8 @@ function applyFilters() {
 
   const user = getCurrentUser();
   const solved = new Set(user?.solvedProblems || []);
+  const attempted = new Set(getAttemptedProblems());
+  const bookmarked = new Set(getBookmarkedProblems());
 
   filteredProblems = PROBLEMS.filter(p => {
     if (search && !p.title.toLowerCase().includes(search) && !(p.tags||[]).some(t => t.toLowerCase().includes(search))) return false;
@@ -58,6 +60,8 @@ function applyFilters() {
     if (diff && p.difficulty !== diff) return false;
     if (status === 'solved'   && !solved.has(p.id)) return false;
     if (status === 'unsolved' && solved.has(p.id))  return false;
+    if (status === 'attempted' && !attempted.has(p.id)) return false;
+    if (status === 'bookmarked' && !bookmarked.has(p.id)) return false;
     return true;
   });
 
@@ -107,7 +111,6 @@ function renderTable() {
 
   tbody.innerHTML = page.map(p => {
     const isSolved = solved.has(p.id);
-    const accColor = p.acceptance >= 70 ? 'var(--color-success)' : p.acceptance >= 50 ? 'var(--color-warning)' : 'var(--color-danger)';
     return `
       <tr onclick="location.href='problem-detail.html?id=${p.id}'">
         <td>
@@ -118,24 +121,25 @@ function renderTable() {
         <td class="problem-title-cell">${sanitize(p.title)}</td>
         <td>${getDifficultyBadge(p.difficulty)}</td>
         <td style="max-width:140px;">
-          ${(p.language||[]).slice(0,3).map(l => `<span class="chip" style="font-size:.7rem;padding:.15rem .5rem;">${l}</span>`).join(' ')}
+          ${(p.language||[]).filter(l => ['C','C++','Java','Python','JavaScript','TypeScript','C#','PHP','Go','Rust','Kotlin','Swift'].includes(l)).slice(0,3).map(l => `<span class="chip" style="font-size:.7rem;padding:.15rem .5rem;">${sanitize(l)}</span>`).join(' ') || '<span style="font-size:.72rem;color:var(--text-muted);">Topic-specific</span>'}
         </td>
         <td style="max-width:120px;">
           ${(p.tags||[]).slice(0,2).map(t => `<span class="tag">${t}</span>`).join(' ')}
         </td>
         <td style="white-space:nowrap;">
-          <div style="display:flex;align-items:center;gap:.4rem;">
-            <div class="acceptance-bar-wrap">
-              <div class="acceptance-bar" style="width:${p.acceptance}%;background:${accColor};"></div>
-            </div>
-            <span style="font-size:.75rem;color:${accColor};font-weight:600;">${p.acceptance}%</span>
-          </div>
+          <span style="font-size:.75rem;color:var(--text-muted);">Unavailable</span>
         </td>
         <td>
-          <a href="problem-detail.html?id=${p.id}" class="btn btn-sm ${isSolved ? 'btn-secondary' : 'btn-primary'}"
-             onclick="event.stopPropagation()">
-            ${isSolved ? '<i class="fa-solid fa-eye"></i> Review' : '<i class="fa-solid fa-code"></i> Solve'}
-          </a>
+          <div style="display:flex;gap:.35rem;">
+            <button class="btn btn-sm btn-ghost" title="Toggle bookmark"
+              onclick="event.stopPropagation(); toggleBookmark(${p.id}); renderTable();">
+              <i class="fa-regular fa-bookmark"></i>
+            </button>
+            <a href="problem-detail.html?id=${p.id}" class="btn btn-sm ${isSolved ? 'btn-secondary' : 'btn-primary'}"
+               onclick="event.stopPropagation()">
+              ${isSolved ? '<i class="fa-solid fa-eye"></i> Review' : '<i class="fa-solid fa-code"></i> Solve'}
+            </a>
+          </div>
         </td>
       </tr>
     `;
@@ -218,7 +222,7 @@ function renderLangChips() {
   const container = document.getElementById('lang-chips');
   if (!container) return;
 
-  const langs = ['JavaScript','Python','Java','C++','SQL','React','TypeScript','Go','Rust','Kotlin','Swift','PHP','C#','DSA'];
+  const langs = ['C','C++','Java','Python','JavaScript','TypeScript','C#','PHP','Go','Rust','Kotlin','Swift'];
   container.innerHTML = langs.map(l =>
     `<span class="chip" onclick="setLangFilter('${l}')">${l}</span>`
   ).join('');

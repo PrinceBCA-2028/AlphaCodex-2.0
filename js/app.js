@@ -68,6 +68,13 @@ function initCounters() {
   const counters = document.querySelectorAll('[data-counter]');
   if (!counters.length) return;
 
+  if (!('IntersectionObserver' in window)) {
+    counters.forEach(el => {
+      el.textContent = formatNumber(parseInt(el.getAttribute('data-counter'), 10) || 0);
+    });
+    return;
+  }
+
   const observer = new IntersectionObserver((entries) => {
     entries.forEach(entry => {
       if (entry.isIntersecting) {
@@ -87,19 +94,34 @@ function initScrollAnimations() {
   const elements = document.querySelectorAll('[data-animate]');
   if (!elements.length) return;
 
+  if (!('IntersectionObserver' in window)) {
+    elements.forEach(el => el.classList.add('fade-in'));
+    return;
+  }
+
   const observer = new IntersectionObserver((entries) => {
     entries.forEach(entry => {
       if (entry.isIntersecting) {
         entry.target.classList.add('fade-in');
+        entry.target.classList.remove('scroll-reveal');
         observer.unobserve(entry.target);
       }
     });
   }, { threshold: 0.1 });
 
   elements.forEach(el => {
-    el.style.opacity = '0';
+    el.classList.add('scroll-reveal');
     observer.observe(el);
   });
+
+  // Reveal all content as a safeguard if the page is restored from
+  // browser history or the observer misses an element.
+  window.setTimeout(() => {
+    elements.forEach(el => {
+      el.classList.add('fade-in');
+      el.classList.remove('scroll-reveal');
+    });
+  }, 2500);
 }
 
 /* ── Navbar Mobile Menu ── */
@@ -294,4 +316,6 @@ document.addEventListener('DOMContentLoaded', () => {
   initScrollAnimations();
   initModals();
   initTabs();
+  const year = document.getElementById('copyright-year');
+  if (year) year.textContent = new Date().getFullYear();
 });

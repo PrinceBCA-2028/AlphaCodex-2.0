@@ -3,8 +3,8 @@
    ============================================================ */
 'use strict';
 
-document.addEventListener('DOMContentLoaded', () => {
-  requireAuth();
+document.addEventListener('DOMContentLoaded', async () => {
+  if (!await requireAuth()) return;
 
   const user = getCurrentUser();
   if (!user) return;
@@ -44,23 +44,23 @@ function renderStatCards(user) {
   const cards = [
     {
       icon: '🧩', iconBg: 'rgba(99,102,241,.15)', iconColor: '#6366f1',
-      value: user.solved || 0, label: 'Problems Solved',
-      change: '+3 this week', changeType: 'up'
+      value: Number.isFinite(user.solved) ? user.solved : '—', label: 'Problems Solved',
+      change: 'Progress data not connected', changeType: ''
     },
     {
       icon: '🔥', iconBg: 'rgba(239,68,68,.15)', iconColor: '#ef4444',
-      value: user.streak || 0, label: 'Day Streak',
-      change: 'Keep it going!', changeType: 'up'
+      value: Number.isFinite(user.streak) ? user.streak : '—', label: 'Day Streak',
+      change: 'Progress data not connected', changeType: ''
     },
     {
       icon: '⭐', iconBg: 'rgba(245,158,11,.15)', iconColor: '#f59e0b',
-      value: user.points || 0, label: 'Total Points',
-      change: '+50 today', changeType: 'up'
+      value: Number.isFinite(user.points) ? user.points : '—', label: 'Total Points',
+      change: 'Progress data not connected', changeType: ''
     },
     {
       icon: '🏆', iconBg: 'rgba(16,185,129,.15)', iconColor: '#10b981',
-      value: computeRank(user), label: 'Global Rank',
-      change: '↑ 5 positions', changeType: 'up'
+      value: '—', label: 'Global Rank',
+      change: 'Rankings are not connected', changeType: ''
     },
   ];
 
@@ -73,7 +73,7 @@ function renderStatCards(user) {
         <div class="stat-value">${formatNumber(c.value)}</div>
         <div class="stat-label">${c.label}</div>
         <div class="stat-change ${c.changeType}">
-          <i class="fa-solid ${c.changeType === 'up' ? 'fa-arrow-trend-up' : 'fa-arrow-trend-down'}"></i>
+          ${c.changeType ? `<i class="fa-solid ${c.changeType === 'up' ? 'fa-arrow-trend-up' : 'fa-arrow-trend-down'}"></i>` : ''}
           ${c.change}
         </div>
       </div>
@@ -81,20 +81,18 @@ function renderStatCards(user) {
   `).join('');
 }
 
-function computeRank(user) {
-  const users = getAllUsers().filter(u => u.role !== 'admin');
-  const sorted = users.sort((a, b) => (b.solved || 0) - (a.solved || 0));
-  const idx = sorted.findIndex(u => u.id === user.id);
-  return idx === -1 ? 999 : idx + 1;
-}
-
 /* ── Progress Ring ── */
 function renderProgressRing(user) {
   const container = document.getElementById('progress-ring');
   if (!container) return;
 
+  if (!Number.isFinite(user.solved)) {
+    container.innerHTML = '<p style="color:var(--text-muted);font-size:.875rem;">Progress tracking will appear when a secure submissions service is connected.</p>';
+    return;
+  }
+
   const total = typeof PROBLEMS !== 'undefined' ? PROBLEMS.length : 100;
-  const solved = user.solved || 0;
+  const solved = user.solved;
   const pct = total > 0 ? Math.round((solved / total) * 100) : 0;
 
   const r = 54, cx = 64, cy = 64;
@@ -124,11 +122,6 @@ function renderProgressRing(user) {
     </div>
     <div style="margin-top:1rem;text-align:center;">
       <div style="font-size:.85rem;color:var(--text-muted);">Problems solved</div>
-      <div style="display:flex;justify-content:center;gap:.75rem;margin-top:.75rem;font-size:.8rem;">
-        <span style="color:var(--color-success);">Easy: ${Math.floor(solved * 0.5)}</span>
-        <span style="color:var(--color-warning);">Med: ${Math.floor(solved * 0.35)}</span>
-        <span style="color:var(--color-danger);">Hard: ${Math.floor(solved * 0.15)}</span>
-      </div>
     </div>
   `;
 }
@@ -156,13 +149,7 @@ function renderHeatmap() {
     if (dayCounts.hasOwnProperty(key)) dayCounts[key]++;
   });
 
-  // Add demo activity for seeded users
   const days = Object.keys(dayCounts);
-  days.forEach((d, i) => {
-    if (dayCounts[d] === 0 && Math.random() < 0.4) {
-      dayCounts[d] = Math.floor(Math.random() * 4) + 1;
-    }
-  });
 
   const cells = days.map(d => {
     const count = dayCounts[d];
@@ -195,27 +182,7 @@ function renderLangBreakdown(user) {
   const container = document.getElementById('lang-breakdown');
   if (!container) return;
 
-  const langs = [
-    { name: 'JavaScript', count: 18, color: '#f7df1e' },
-    { name: 'Python',     count: 14, color: '#3572a5' },
-    { name: 'Java',       count: 8,  color: '#b07219' },
-    { name: 'C++',        count: 5,  color: '#00599c' },
-    { name: 'SQL',        count: 2,  color: '#336791' },
-  ];
-
-  const total = langs.reduce((s, l) => s + l.count, 0);
-
-  container.innerHTML = langs.map(l => `
-    <div class="lang-bar-item">
-      <div class="lang-bar-top">
-        <span class="lang-bar-name">${l.name}</span>
-        <span class="lang-bar-count">${l.count} solved</span>
-      </div>
-      <div class="progress-bar-wrap">
-        <div class="progress-bar" style="width:${(l.count/total*100).toFixed(0)}%;background:${l.color};"></div>
-      </div>
-    </div>
-  `).join('');
+  container.innerHTML = '<p style="color:var(--text-muted);font-size:.875rem;">Language progress will appear when authenticated backend progress is configured.</p>';
 }
 
 /* ── Recent Activity ── */
@@ -223,28 +190,7 @@ function renderRecentActivity(user) {
   const tbody = document.getElementById('activity-tbody');
   if (!tbody || typeof PROBLEMS === 'undefined') return;
 
-  const solved = user.solvedProblems || [];
-  const recent = solved.slice(-10).reverse();
-  const statuses = ['Accepted', 'Accepted', 'Accepted', 'Time Limit Exceeded', 'Accepted', 'Wrong Answer'];
-
-  tbody.innerHTML = recent.map((id, i) => {
-    const p = PROBLEMS.find(pr => pr.id === id);
-    if (!p) return '';
-    const status = statuses[i % statuses.length];
-    const statusColor = status === 'Accepted' ? 'var(--color-success)' : status === 'Wrong Answer' ? 'var(--color-danger)' : 'var(--color-warning)';
-    const d = new Date();
-    d.setDate(d.getDate() - i);
-    return `
-      <tr onclick="location.href='problem-detail.html?id=${p.id}'" style="cursor:pointer;">
-        <td><span class="font-mono" style="color:var(--text-muted);">#${p.id}</span></td>
-        <td style="font-weight:500;">${p.title}</td>
-        <td>${getDifficultyBadge(p.difficulty)}</td>
-        <td><span class="chip" style="font-size:.72rem;">${(p.language||['JS'])[0]}</span></td>
-        <td><span style="color:${statusColor};font-size:.8rem;font-weight:600;">${status}</span></td>
-        <td style="color:var(--text-muted);font-size:.8rem;">${timeAgo(d.toISOString())}</td>
-      </tr>
-    `;
-  }).join('') || '<tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:2rem;">No activity yet. Start solving!</td></tr>';
+  tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:2rem;">Submission history is unavailable until a secure submissions service is connected.</td></tr>';
 }
 
 /* ── Recommended Problems ── */

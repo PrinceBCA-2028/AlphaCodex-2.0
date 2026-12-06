@@ -1,29 +1,22 @@
 # AlphaCodex 2.0 🚀
 
-> A complete, production-quality coding practice platform built with pure HTML, CSS, and JavaScript.
+> A static GitHub Pages coding practice interface built with HTML, CSS, and JavaScript.
 
 ## 🌟 Features
 
-- **1000+ Problems** — 100 fully-detailed problems included, UI shows 1000+ across 20+ languages
-- **Code Editor** — CodeMirror 5 with syntax highlighting for 10+ languages
-- **AI Assistant** — Smart keyword-based mock AI that explains algorithms, debug help, concept teaching
-- **Leaderboard** — Global rankings with podium display, weekly/monthly/all-time tabs
-- **Dashboard** — Progress rings, activity heatmap, language breakdown, stats
-- **Admin Panel** — User management, problem CRUD, submissions, analytics charts
-- **Auth System** — localStorage-based login/register with demo accounts
+- **100 Problems** — 100 structured problem objects
+- **Code Editor** — CodeMirror 5 syntax highlighting for 12 listed languages
+- **AlphaAI** — Clearly labeled local keyword matching, not a live AI API
+- **Leaderboard** — Only real backend user data will be shown; no demo users are seeded
+- **Dashboard** — Local practice tracking for attempted/bookmarked problems
+- **Admin Panel** — Disabled until secure backend authorization is configured
+- **Authentication** — Supabase Auth integration with email verification, password reset, and owner-only profile RLS; configure a Supabase project before use
 - **Mobile Responsive** — Works on 320px+ screens
-
-## 🔑 Demo Accounts
-
-| Email | Password | Role |
-|-------|----------|------|
-| demo@alphacodex.com | demo123 | Student |
-| admin@alphacodex.com | admin123 | Admin |
 
 ## 📁 File Structure
 
 ```
-AlphaCodex-2.0-1/
+AlphaCodex-2.0/
 ├── index.html              ← Landing page
 ├── login.html              ← Login
 ├── register.html           ← Registration
@@ -31,6 +24,7 @@ AlphaCodex-2.0-1/
 ├── problems.html           ← Problems list (filtered/paginated)
 ├── problem-detail.html     ← Problem solver with CodeMirror editor
 ├── admin.html              ← Admin panel (admin login only)
+├── reset-password.html    ← Supabase password reset callback
 ├── leaderboard.html        ← Global rankings
 ├── ai-assistant.html       ← AI coding assistant chat
 ├── css/
@@ -40,7 +34,8 @@ AlphaCodex-2.0-1/
 │   └── admin.css           ← Admin panel styles
 └── js/
     ├── app.js              ← Global utilities (toast, counters, etc.)
-    ├── auth.js             ← Authentication (localStorage)
+    ├── auth.js             ← Supabase Auth client and session boundary
+    ├── supabase-config.js  ← Public per-environment project settings
     ├── problems-data.js    ← 100+ problem objects dataset
     ├── problems.js         ← Problems filtering, pagination
     ├── dashboard.js        ← Dashboard rendering
@@ -59,7 +54,7 @@ AlphaCodex-2.0-1/
 
 ## 🚀 Getting Started
 
-Simply open `index.html` in a browser — no build step needed.
+Serve the folder with a static HTTP server (no build step is needed). Supabase auth callbacks do not work from a `file://` URL.
 
 ## 🛠️ Tech Stack
 
@@ -67,11 +62,46 @@ Simply open `index.html` in a browser — no build step needed.
 - **CodeMirror 5** (CDN) for code editor
 - **Font Awesome 6** (CDN) for icons
 - **Google Fonts** (CDN) for Inter and JetBrains Mono
-- **localStorage** for all data persistence
+- **localStorage** for local-only practice state; Supabase Auth sessions and profiles use the configured Supabase project
 
 ## 📝 Notes
 
-- All data is stored in `localStorage` — clearing browser data resets the app
+- GitHub Pages is static; Supabase Auth and its RLS-protected profile database are configured separately below
 - The AI assistant uses keyword matching, not a real API
-- Code execution is simulated (no real code runs in the browser)
-- Admin panel requires admin@alphacodex.com / admin123 to access
+- Run and Submit do not execute code. Connect a sandboxed Judge0/backend service before enabling them
+- Never put Supabase service-role keys, Firebase admin secrets, Judge0 secrets, or AI API keys in frontend files
+
+## Supabase Authentication Setup
+
+The login, registration, session, logout, and password-reset flows use the Supabase JavaScript client. Until the project URL and publishable key are configured, authentication intentionally reports that setup is incomplete. Do not put a Supabase `service_role` key in this frontend.
+
+1. Create a Supabase project and copy its **Project URL** and **publishable key** (or legacy `anon` key) from Project Settings → API.
+2. Set the development values in `js/supabase-config.js`. Set the production values to the same or a separate Supabase project. The file is public; only publishable/anon keys belong there. On GitHub Pages, configuration is static and must be included in the deployed site; GitHub Actions environment variables are not available to browser JavaScript at runtime.
+3. Run [`database/supabase-profiles.sql`](./database/supabase-profiles.sql) in the Supabase SQL Editor. It creates the profile table, signup trigger, unique usernames, and owner-only RLS policies. Do not use the legacy [`database/schema.sql`](./database/schema.sql) for Supabase; it targets a different database design.
+4. In Supabase Authentication → URL Configuration, set the Site URL to `https://princebca-2028.github.io/AlphaCodex-2.0/`. Add these allowed redirect URLs:
+   - `https://princebca-2028.github.io/AlphaCodex-2.0/login.html`
+   - `https://princebca-2028.github.io/AlphaCodex-2.0/reset-password.html`
+   - Exact local development callback URLs for the local server and port you use, if needed.
+5. Enable email confirmations under Authentication → Providers → Email. Registration redirects to `login.html` after confirmation; password reset redirects to `reset-password.html`.
+6. Publish the configured files to GitHub Pages. Do not set local URLs in the production config. Authentication and profile access are verified through Supabase; client-side local storage is not treated as an authenticated session.
+
+The SQL creates `profiles` rows from Supabase Auth user metadata. Users can read their own profile and update only `full_name`, `username`, and `avatar_url`; profile creation and email synchronization are handled by a database trigger. Supabase Auth manages passwords; AlphaCodex never stores them in the profile table. Administrator access is not granted by signup and must be assigned through trusted Supabase server-side `app_metadata`; the static admin page alone is not an authorization boundary.
+
+### Authentication
+
+The app loads the Supabase JS v2 client from jsDelivr when the public project configuration is present. If either configuration value is blank, auth flows remain unavailable and display a setup message rather than returning fake success.
+
+### Code Execution
+
+Do not execute arbitrary code in the browser. Deploy a server-side Judge0 or Piston proxy that validates authentication, rate limits requests, applies resource limits, and never exposes provider credentials.
+
+Example frontend configuration:
+
+```js
+window.ALPHACODEX_CONFIG = {
+  executionApiUrl: 'https://your-secure-backend.example/api/execute',
+  aiApiUrl: 'https://your-secure-backend.example/api/ai',
+};
+```
+
+Store real secrets only in server environment variables.
