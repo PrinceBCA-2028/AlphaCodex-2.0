@@ -2,6 +2,8 @@
 
 > A static GitHub Pages coding practice interface built with HTML, CSS, and JavaScript.
 
+**Live Demo:** [https://princebca-2028.github.io/AlphaCodex-2.0/](https://princebca-2028.github.io/AlphaCodex-2.0/)
+
 ## 🌟 Features
 
 - **100 Problems** — 100 structured problem objects
