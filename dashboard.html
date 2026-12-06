@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard — AlphaCodex 2.0</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/dashboard.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+</head>
+<body>
+  <div class="dashboard-layout">
+    <!-- ── Sidebar ── -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-logo">
+        <div class="logo-icon"><i class="fa-solid fa-bolt"></i></div>
+        <span>AlphaCodex</span>
+      </div>
+      <nav class="sidebar-nav">
+        <div class="sidebar-label">Main</div>
+        <a href="dashboard.html" class="nav-item active">
+          <span class="nav-icon"><i class="fa-solid fa-gauge"></i></span>
+          Dashboard
+        </a>
+        <a href="problems.html" class="nav-item">
+          <span class="nav-icon"><i class="fa-solid fa-code"></i></span>
+          Problems
+        </a>
+        <a href="leaderboard.html" class="nav-item">
+          <span class="nav-icon"><i class="fa-solid fa-trophy"></i></span>
+          Leaderboard
+        </a>
+        <a href="ai-assistant.html" class="nav-item">
+          <span class="nav-icon"><i class="fa-solid fa-robot"></i></span>
+          AI Assistant
+        </a>
+
+        <div class="sidebar-label">Progress</div>
+        <a href="problems.html?lang=JavaScript" class="nav-item">
+          <span class="nav-icon"><i class="fa-brands fa-js"></i></span>
+          JavaScript
+        </a>
+        <a href="problems.html?lang=Python" class="nav-item">
+          <span class="nav-icon"><i class="fa-brands fa-python"></i></span>
+          Python
+        </a>
+        <a href="problems.html?topic=DSA" class="nav-item">
+          <span class="nav-icon"><i class="fa-solid fa-diagram-project"></i></span>
+          DSA
+        </a>
+        <a href="problems.html?lang=SQL" class="nav-item">
+          <span class="nav-icon"><i class="fa-solid fa-database"></i></span>
+          SQL
+        </a>
+
+        <div class="sidebar-label">Account</div>
+        <a href="#" class="nav-item">
+          <span class="nav-icon"><i class="fa-solid fa-gear"></i></span>
+          Settings
+        </a>
+        <a href="#" class="nav-item" onclick="logout(); return false;">
+          <span class="nav-icon"><i class="fa-solid fa-right-from-bracket"></i></span>
+          Logout
+        </a>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="user-card">
+          <div class="avatar avatar-sm user-display-avatar">U</div>
+          <div class="user-info">
+            <div class="user-name user-display-name">Loading...</div>
+            <div class="user-role user-display-username">@user</div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ── Main Content ── -->
+    <main class="main-content">
+      <!-- Header -->
+      <div class="dashboard-header">
+        <div>
+          <div id="greeting" style="font-size:1.1rem;font-weight:600;">Good morning! 👋</div>
+          <div style="font-size:.8rem;color:var(--text-muted);margin-top:.1rem;">Here's your coding progress</div>
+        </div>
+        <div class="header-actions">
+          <a href="problems.html" class="btn btn-primary btn-sm"><i class="fa-solid fa-plus"></i> Practice</a>
+          <button class="btn btn-icon btn-ghost" title="Notifications" style="position:relative;">
+            <i class="fa-solid fa-bell"></i>
+            <span style="position:absolute;top:4px;right:4px;width:7px;height:7px;background:var(--color-danger);border-radius:50%;"></span>
+          </button>
+        </div>
+      </div>
+
+      <div class="dashboard-body">
+        <!-- Stat Cards -->
+        <div id="stat-cards" class="stat-cards"></div>
+
+        <!-- Main Grid -->
+        <div class="dashboard-grid">
+          <!-- Left Column -->
+          <div>
+            <!-- Activity Heatmap -->
+            <div class="widget" style="margin-bottom:1.5rem;">
+              <div class="widget-header">
+                <h3><i class="fa-solid fa-calendar-days" style="color:var(--color-primary);margin-right:.5rem;"></i> Submission Activity</h3>
+                <span style="font-size:.8rem;color:var(--text-muted);">Last 70 days</span>
+              </div>
+              <div class="widget-body">
+                <div class="heatmap-wrap" id="heatmap"></div>
+              </div>
+            </div>
+
+            <!-- Recent Activity -->
+            <div class="widget" style="margin-bottom:1.5rem;">
+              <div class="widget-header">
+                <h3><i class="fa-solid fa-clock-rotate-left" style="color:var(--color-accent);margin-right:.5rem;"></i> Recent Submissions</h3>
+                <a href="problems.html" style="font-size:.8rem;color:var(--color-primary);">View all →</a>
+              </div>
+              <div class="table-wrapper">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>#</th>
+                      <th>Problem</th>
+                      <th>Difficulty</th>
+                      <th>Language</th>
+                      <th>Status</th>
+                      <th>When</th>
+                    </tr>
+                  </thead>
+                  <tbody id="activity-tbody">
+                    <tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:2rem;">Loading...</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Language Breakdown -->
+            <div class="widget">
+              <div class="widget-header">
+                <h3><i class="fa-solid fa-code" style="color:var(--color-warning);margin-right:.5rem;"></i> Language Breakdown</h3>
+              </div>
+              <div class="widget-body" id="lang-breakdown"></div>
+            </div>
+          </div>
+
+          <!-- Right Column -->
+          <div>
+            <!-- Progress Ring -->
+            <div class="widget" style="margin-bottom:1.5rem;">
+              <div class="widget-header">
+                <h3><i class="fa-solid fa-circle-notch" style="color:var(--color-primary);margin-right:.5rem;"></i> Overall Progress</h3>
+              </div>
+              <div class="widget-body" style="text-align:center;" id="progress-ring"></div>
+            </div>
+
+            <!-- Daily Challenge -->
+            <div class="daily-card" style="margin-bottom:1.5rem;" id="daily-challenge"></div>
+
+            <!-- Recommended -->
+            <div class="widget">
+              <div class="widget-header">
+                <h3><i class="fa-solid fa-lightbulb" style="color:var(--color-warning);margin-right:.5rem;"></i> Recommended</h3>
+                <span style="font-size:.75rem;color:var(--text-muted);">Based on your level</span>
+              </div>
+              <div class="widget-body" id="recommended"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Mobile Sidebar Toggle -->
+  <button class="sidebar-toggle btn" id="sidebar-toggle" aria-label="Toggle sidebar">
+    <i class="fa-solid fa-bars"></i>
+  </button>
+
+  <script src="js/app.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/problems-data.js"></script>
+  <script src="js/dashboard.js"></script>
+</body>
+</html>

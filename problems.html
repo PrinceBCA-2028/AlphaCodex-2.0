@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Problems — AlphaCodex 2.0</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/problems.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+</head>
+<body class="problems-page">
+  <!-- ── Navbar ── -->
+  <nav class="navbar glass-nav">
+    <div class="navbar-inner">
+      <a href="index.html" class="nav-logo">
+        <div class="logo-icon"><i class="fa-solid fa-bolt"></i></div>
+        <span>AlphaCodex</span>
+      </a>
+      <div class="nav-links">
+        <a href="index.html">Home</a>
+        <a href="problems.html" class="active">Problems</a>
+        <a href="leaderboard.html">Leaderboard</a>
+        <a href="ai-assistant.html">AI Assistant</a>
+      </div>
+      <div class="nav-actions">
+        <div id="nav-user-menu" style="display:none;align-items:center;gap:.75rem;">
+          <div id="nav-user-avatar" class="avatar avatar-sm user-display-avatar">U</div>
+          <a href="dashboard.html" class="btn btn-sm btn-secondary">Dashboard</a>
+          <button onclick="logout()" class="btn btn-sm btn-ghost">Logout</button>
+        </div>
+        <a href="login.html" id="nav-login-btn" class="btn btn-sm btn-secondary">Login</a>
+        <a href="register.html" id="nav-register-btn" class="btn btn-sm btn-primary">Get Started</a>
+      </div>
+      <button class="nav-hamburger" id="nav-hamburger"><span></span><span></span><span></span></button>
+    </div>
+  </nav>
+  <div class="mobile-menu" id="mobile-menu">
+    <a href="index.html">Home</a>
+    <a href="problems.html">Problems</a>
+    <a href="leaderboard.html">Leaderboard</a>
+    <a href="ai-assistant.html">AI Assistant</a>
+    <a href="login.html">Login</a>
+  </div>
+
+  <!-- ── Page Header ── -->
+  <div style="background:var(--bg-secondary);border-bottom:1px solid var(--border-color);padding:1.5rem 0;">
+    <div class="container">
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem;">
+        <div>
+          <h1 style="font-size:1.6rem;">Problem Set</h1>
+          <p style="font-size:.875rem;margin-top:.25rem;">1000+ challenges across 20+ languages and topics</p>
+        </div>
+        <div style="display:flex;gap:.75rem;">
+          <a href="ai-assistant.html" class="btn btn-sm btn-secondary"><i class="fa-solid fa-robot"></i> AI Help</a>
+          <a href="dashboard.html" class="btn btn-sm btn-primary"><i class="fa-solid fa-gauge"></i> My Progress</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Filter Bar ── -->
+  <div class="filter-bar">
+    <div class="container">
+      <div class="filter-row">
+        <div class="filter-search">
+          <i class="fa fa-search"></i>
+          <input type="text" id="filter-search" class="form-input" placeholder="Search problems, tags..." />
+        </div>
+        <select id="filter-lang" class="form-input filter-select">
+          <option value="">All Languages</option>
+          <option>JavaScript</option>
+          <option>Python</option>
+          <option>Java</option>
+          <option>C++</option>
+          <option>C</option>
+          <option>TypeScript</option>
+          <option>React</option>
+          <option>SQL</option>
+          <option>Go</option>
+          <option>Rust</option>
+          <option>Kotlin</option>
+          <option>Swift</option>
+          <option>PHP</option>
+          <option>C#</option>
+          <option>Node.js</option>
+          <option>HTML</option>
+          <option>CSS</option>
+          <option>DSA</option>
+        </select>
+        <select id="filter-diff" class="form-input filter-select">
+          <option value="">All Difficulties</option>
+          <option>Easy</option>
+          <option>Medium</option>
+          <option>Hard</option>
+        </select>
+        <select id="filter-status" class="form-input filter-select">
+          <option value="">All Status</option>
+          <option value="solved">Solved</option>
+          <option value="unsolved">Unsolved</option>
+        </select>
+        <select id="filter-sort" class="form-input filter-select">
+          <option value="id">Default</option>
+          <option value="id-desc">Newest First</option>
+          <option value="difficulty">By Difficulty</option>
+          <option value="acceptance">By Acceptance</option>
+          <option value="submissions">Most Attempted</option>
+        </select>
+        <button onclick="clearFilters()" class="btn btn-sm btn-ghost">
+          <i class="fa-solid fa-xmark"></i> Clear
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Main Content ── -->
+  <main style="flex:1;padding:1.5rem 0;">
+    <div class="container">
+      <!-- Stats Strip -->
+      <div class="stats-strip">
+        <div class="stats-strip-item">
+          <i class="fa-solid fa-list" style="color:var(--color-primary);"></i>
+          <span><strong id="stat-total">0</strong> problems</span>
+        </div>
+        <div class="stats-strip-item">
+          <i class="fa-solid fa-circle" style="color:var(--color-success);font-size:.6rem;"></i>
+          <span><strong id="stat-easy">0</strong> Easy</span>
+        </div>
+        <div class="stats-strip-item">
+          <i class="fa-solid fa-circle" style="color:var(--color-warning);font-size:.6rem;"></i>
+          <span><strong id="stat-medium">0</strong> Medium</span>
+        </div>
+        <div class="stats-strip-item">
+          <i class="fa-solid fa-circle" style="color:var(--color-danger);font-size:.6rem;"></i>
+          <span><strong id="stat-hard">0</strong> Hard</span>
+        </div>
+      </div>
+
+      <div class="problems-layout">
+        <!-- Problems Table -->
+        <div>
+          <div class="problems-table-wrap" id="problems-table">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:48px;">#</th>
+                  <th>Title</th>
+                  <th style="width:100px;">Difficulty</th>
+                  <th style="width:160px;">Language</th>
+                  <th style="width:140px;">Tags</th>
+                  <th style="width:100px;">Acceptance</th>
+                  <th style="width:100px;">Action</th>
+                </tr>
+              </thead>
+              <tbody id="problems-tbody">
+                <tr><td colspan="7" style="text-align:center;padding:3rem;color:var(--text-muted);">
+                  <span class="spinner" style="display:inline-block;margin:0 auto;"></span>
+                </td></tr>
+              </tbody>
+            </table>
+            <div class="pagination-wrap">
+              <div class="pagination-info" id="pagination-info"></div>
+              <div class="pagination" id="pagination"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sidebar -->
+        <aside class="problems-sidebar">
+          <div class="sidebar-widget">
+            <h4>Languages</h4>
+            <div class="lang-quick" id="lang-chips"></div>
+          </div>
+          <div class="sidebar-widget">
+            <h4>By Difficulty</h4>
+            <div id="diff-stats"></div>
+          </div>
+          <div class="sidebar-widget">
+            <h4>Topics & Tags</h4>
+            <div class="tag-cloud" id="tag-cloud"></div>
+          </div>
+          <div class="sidebar-widget" style="background:linear-gradient(135deg,rgba(99,102,241,.1),rgba(34,211,238,.06));border-color:rgba(99,102,241,.25);">
+            <h4 style="color:var(--color-primary);">AI Assistant</h4>
+            <p style="font-size:.8rem;margin-bottom:1rem;">Stuck on a problem? Ask AlphaAI for hints and explanations.</p>
+            <a href="ai-assistant.html" class="btn btn-primary btn-sm w-full">
+              <i class="fa-solid fa-robot"></i> Ask AlphaAI
+            </a>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </main>
+
+  <script src="js/app.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/problems-data.js"></script>
+  <script src="js/problems.js"></script>
+  <script>
+    function clearFilters() {
+      ['filter-search','filter-lang','filter-diff','filter-status','filter-sort'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = '';
+      });
+      applyFilters();
+    }
+  </script>
+</body>
+</html>

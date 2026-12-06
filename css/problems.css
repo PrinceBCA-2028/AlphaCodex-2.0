@@ -1,0 +1,175 @@
+/* ============================================================
+   AlphaCodex 2.0 — Problems Page Styles
+   ============================================================ */
+
+.problems-page {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ── Filter Bar ── */
+.filter-bar {
+  background: var(--bg-secondary);
+  border-bottom: 1px solid var(--border-color);
+  padding: 1.25rem 0;
+  position: sticky;
+  top: var(--nav-height);
+  z-index: 50;
+}
+.filter-row {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  flex-wrap: wrap;
+}
+.filter-search {
+  position: relative;
+  flex: 1;
+  min-width: 200px;
+}
+.filter-search .fa {
+  position: absolute;
+  left: .875rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-faint);
+  font-size: .9rem;
+}
+.filter-search input {
+  padding-left: 2.5rem;
+}
+.filter-select {
+  min-width: 140px;
+}
+
+/* ── Stats Strip ── */
+.stats-strip {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  padding: .875rem 0;
+  font-size: .85rem;
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--border-color);
+  margin-bottom: 1.5rem;
+}
+.stats-strip-item {
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+  color: var(--text-muted);
+}
+.stats-strip-item strong { color: var(--text-primary); font-weight: 700; }
+
+/* ── Problems Layout ── */
+.problems-layout {
+  display: grid;
+  grid-template-columns: 1fr 260px;
+  gap: 1.5rem;
+  align-items: start;
+}
+
+/* ── Problems Table ── */
+.problems-table-wrap {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+.problems-table-wrap table { font-size: .875rem; }
+.problems-table-wrap tbody tr { cursor: pointer; }
+.problems-table-wrap tbody tr:hover { background: var(--bg-hover); }
+.problem-title-cell {
+  font-weight: 500;
+  color: var(--text-primary);
+  transition: color var(--transition);
+}
+.problems-table-wrap tbody tr:hover .problem-title-cell { color: var(--color-primary-light); }
+.acceptance-bar-wrap {
+  width: 60px;
+  height: 5px;
+  background: var(--bg-tertiary);
+  border-radius: var(--radius-full);
+  overflow: hidden;
+}
+.acceptance-bar { height: 100%; border-radius: var(--radius-full); }
+.solved-check { color: var(--color-success); font-size: .85rem; }
+
+/* ── Pagination ── */
+.pagination-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem 1.25rem;
+  border-top: 1px solid var(--border-color);
+  flex-wrap: wrap;
+  gap: .75rem;
+}
+.pagination-info { font-size: .8rem; color: var(--text-muted); }
+
+/* ── Sidebar ── */
+.problems-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  position: sticky;
+  top: calc(var(--nav-height) + 80px);
+}
+.sidebar-widget {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  padding: 1.25rem;
+}
+.sidebar-widget h4 {
+  font-size: .85rem;
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: 1rem;
+}
+.diff-stat-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: .75rem;
+  font-size: .875rem;
+}
+.diff-stat-row:last-child { margin-bottom: 0; }
+
+/* ── Tag Cloud ── */
+.tag-cloud {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .4rem;
+}
+
+/* ── Empty State ── */
+.empty-state {
+  padding: 4rem 2rem;
+  text-align: center;
+}
+.empty-icon { font-size: 3rem; margin-bottom: 1rem; }
+.empty-state h3 { margin-bottom: .5rem; }
+.empty-state p { color: var(--text-muted); font-size: .875rem; }
+
+/* ── Loading Rows ── */
+.loading-row td { padding: .875rem 1rem; }
+.skeleton-cell { height: 16px; border-radius: 4px; }
+
+/* ── Lang Quick Filter ── */
+.lang-quick { display: flex; flex-wrap: wrap; gap: .4rem; }
+
+@media (max-width: 1024px) {
+  .problems-layout { grid-template-columns: 1fr; }
+  .problems-sidebar { position: static; }
+}
+@media (max-width: 768px) {
+  .filter-row { flex-direction: column; align-items: stretch; }
+  .filter-search { min-width: unset; }
+  .filter-select { min-width: unset; }
+  .problems-table-wrap { overflow-x: auto; }
+  .problems-table-wrap table { min-width: 650px; }
+}

@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Leaderboard — AlphaCodex 2.0</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <style>
+    .lb-page { min-height: 100vh; display: flex; flex-direction: column; }
+    .lb-hero { background: linear-gradient(135deg, rgba(99,102,241,.12), rgba(34,211,238,.08)); border-bottom: 1px solid var(--border-color); padding: 3rem 0 2rem; text-align: center; }
+    .podium { display: flex; align-items: flex-end; justify-content: center; gap: 1.25rem; margin: 2rem 0 0; }
+    .podium-col { display: flex; flex-direction: column; align-items: center; gap: .6rem; }
+    .podium-platform { width: 100px; border-radius: var(--radius-sm) var(--radius-sm) 0 0; display: flex; align-items: center; justify-content: center; font-size: 1.75rem; font-weight: 800; color: rgba(255,255,255,.9); }
+    .podium-gold   .podium-platform { background: linear-gradient(135deg,#fbbf24,#f59e0b); height: 100px; }
+    .podium-silver .podium-platform { background: linear-gradient(135deg,#9ca3af,#6b7280); height: 75px; }
+    .podium-bronze .podium-platform { background: linear-gradient(135deg,#cd7f32,#b45309); height: 55px; }
+    .podium-name { font-weight: 700; font-size: .9rem; }
+    .podium-score { font-size: .8rem; color: var(--text-muted); }
+    .lb-tabs { display: flex; gap: .25rem; padding: .6rem; background: var(--bg-secondary); border: 1px solid var(--border-color); border-radius: var(--radius-lg); }
+    .lb-tab { padding: .5rem 1.25rem; border-radius: var(--radius-md); font-size: .875rem; font-weight: 500; color: var(--text-muted); cursor: pointer; transition: all var(--transition); }
+    .lb-tab.active { background: var(--color-primary); color: #fff; }
+    .lb-tab:hover:not(.active) { background: var(--bg-tertiary); color: var(--text-primary); }
+    .current-row { background: rgba(99,102,241,.1) !important; border-left: 3px solid var(--color-primary); }
+    .badge-pill { display: inline-flex; align-items: center; gap: .3rem; padding: .2rem .65rem; border-radius: var(--radius-full); font-size: .72rem; font-weight: 600; }
+    .badge-elite  { background: rgba(251,191,36,.15); color: #fbbf24; border: 1px solid rgba(251,191,36,.3); }
+    .badge-pro    { background: rgba(99,102,241,.15); color: #818cf8; border: 1px solid rgba(99,102,241,.3); }
+    .badge-rising { background: rgba(16,185,129,.15); color: #34d399; border: 1px solid rgba(16,185,129,.3); }
+    .badge-active { background: rgba(34,211,238,.15); color: #22d3ee; border: 1px solid rgba(34,211,238,.3); }
+  </style>
+</head>
+<body class="lb-page">
+  <!-- Navbar -->
+  <nav class="navbar glass-nav">
+    <div class="navbar-inner">
+      <a href="index.html" class="nav-logo">
+        <div class="logo-icon"><i class="fa-solid fa-bolt"></i></div>
+        <span>AlphaCodex</span>
+      </a>
+      <div class="nav-links">
+        <a href="index.html">Home</a>
+        <a href="problems.html">Problems</a>
+        <a href="leaderboard.html" class="active">Leaderboard</a>
+        <a href="ai-assistant.html">AI Assistant</a>
+      </div>
+      <div class="nav-actions">
+        <div id="nav-user-menu" style="display:none;align-items:center;gap:.75rem;">
+          <a href="dashboard.html" class="btn btn-sm btn-secondary">Dashboard</a>
+          <button onclick="logout()" class="btn btn-sm btn-ghost">Logout</button>
+        </div>
+        <a href="login.html" id="nav-login-btn" class="btn btn-sm btn-secondary">Login</a>
+        <a href="register.html" id="nav-register-btn" class="btn btn-sm btn-primary">Get Started</a>
+      </div>
+      <button class="nav-hamburger" id="nav-hamburger"><span></span><span></span><span></span></button>
+    </div>
+  </nav>
+  <div class="mobile-menu" id="mobile-menu">
+    <a href="index.html">Home</a>
+    <a href="problems.html">Problems</a>
+    <a href="leaderboard.html">Leaderboard</a>
+    <a href="ai-assistant.html">AI Assistant</a>
+    <a href="login.html">Login</a>
+  </div>
+
+  <!-- Hero -->
+  <div class="lb-hero">
+    <div class="container">
+      <div class="section-label" style="margin:0 auto 1rem;"><i class="fa-solid fa-trophy"></i> Global Rankings</div>
+      <h1>Leaderboard</h1>
+      <p style="margin:.75rem 0 0;max-width:480px;margin-left:auto;margin-right:auto;">Top coders ranked by problems solved, points, and consistency.</p>
+
+      <!-- Podium (top 3) -->
+      <div class="podium" id="podium"></div>
+    </div>
+  </div>
+
+  <!-- Main -->
+  <main style="flex:1;padding:2rem 0;">
+    <div class="container">
+      <!-- Controls -->
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:1rem;margin-bottom:1.5rem;flex-wrap:wrap;">
+        <div class="lb-tabs">
+          <div class="lb-tab active" onclick="setTab('all-time',this)">All Time</div>
+          <div class="lb-tab" onclick="setTab('monthly',this)">Monthly</div>
+          <div class="lb-tab" onclick="setTab('weekly',this)">Weekly</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:.75rem;">
+          <select id="lb-lang-filter" class="form-input" style="width:160px;" onchange="renderTable()">
+            <option value="">All Languages</option>
+            <option>JavaScript</option>
+            <option>Python</option>
+            <option>Java</option>
+            <option>C++</option>
+            <option>Go</option>
+            <option>Rust</option>
+            <option>SQL</option>
+          </select>
+          <div style="position:relative;">
+            <input type="text" id="lb-search" class="form-input" placeholder="Search users..." style="padding-left:2.25rem;width:200px;" oninput="renderTable()" />
+            <i class="fa fa-search" style="position:absolute;left:.75rem;top:50%;transform:translateY(-50%);color:var(--text-faint);font-size:.85rem;"></i>
+          </div>
+        </div>
+      </div>
+
+      <!-- Table -->
+      <div class="table-wrapper" style="border:1px solid var(--border-color);border-radius:var(--radius-lg);background:var(--bg-secondary);">
+        <table id="lb-table">
+          <thead>
+            <tr>
+              <th style="width:60px;">Rank</th>
+              <th>User</th>
+              <th>Solved</th>
+              <th>Points</th>
+              <th>Streak</th>
+              <th>Language</th>
+              <th>Badge</th>
+            </tr>
+          </thead>
+          <tbody id="lb-tbody"></tbody>
+        </table>
+      </div>
+
+      <!-- My Rank Card -->
+      <div id="my-rank-card" style="margin-top:1.5rem;display:none;">
+        <div style="padding:1.25rem;background:rgba(99,102,241,.1);border:1px solid rgba(99,102,241,.3);border-radius:var(--radius-lg);display:flex;align-items:center;gap:1rem;flex-wrap:wrap;">
+          <i class="fa-solid fa-user-circle" style="font-size:1.5rem;color:var(--color-primary);"></i>
+          <div>
+            <div style="font-weight:600;font-size:.95rem;" id="my-rank-text">Your rank: #42</div>
+            <div style="font-size:.8rem;color:var(--text-muted);" id="my-rank-sub">Keep solving to climb the leaderboard!</div>
+          </div>
+          <a href="problems.html" class="btn btn-sm btn-primary" style="margin-left:auto;">
+            <i class="fa-solid fa-arrow-trend-up"></i> Practice More
+          </a>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="js/app.js"></script>
+  <script src="js/auth.js"></script>
+  <script>
+    const BADGES = ['Elite Coder','Pro','Rising Star','Active','Consistent','Dedicated'];
+    const BADGE_CLASSES = ['badge-elite','badge-pro','badge-rising','badge-active','badge-active','badge-active'];
+
+    let currentTab = 'all-time';
+
+    function getLeaderboardData(tab) {
+      const users = getAllUsers().filter(u => u.role !== 'admin');
+      const factor = tab === 'weekly' ? 0.1 : tab === 'monthly' ? 0.3 : 1;
+      return users.map(u => ({
+        ...u,
+        displaySolved: Math.floor((u.solved || 0) * factor + (tab === 'weekly' ? Math.random() * 5 : tab === 'monthly' ? Math.random() * 20 : 0)),
+        displayPoints: Math.floor((u.points || 0) * factor),
+      })).sort((a, b) => b.displaySolved - a.displaySolved);
+    }
+
+    function setTab(tab, el) {
+      currentTab = tab;
+      document.querySelectorAll('.lb-tab').forEach(t => t.classList.remove('active'));
+      el.classList.add('active');
+      renderPodium();
+      renderTable();
+    }
+
+    function renderPodium() {
+      const data = getLeaderboardData(currentTab);
+      const top3 = data.slice(0, 3);
+      const podium = document.getElementById('podium');
+      if (!podium || top3.length < 3) return;
+
+      const order = [top3[1], top3[0], top3[2]]; // silver, gold, bronze
+      const configs = [
+        { cls: 'podium-silver', label: '2', h: '75px', medal: '🥈' },
+        { cls: 'podium-gold',   label: '1', h: '100px', medal: '🥇' },
+        { cls: 'podium-bronze', label: '3', h: '55px', medal: '🥉' },
+      ];
+
+      podium.innerHTML = order.map((u, i) => `
+        <div class="podium-col ${configs[i].cls}">
+          <div class="avatar avatar-lg" style="${getAvatarStyle(u.username)}">${getAvatarInitial(u.name)}</div>
+          <div class="podium-name">${sanitize(u.username)}</div>
+          <div class="podium-score">${u.displaySolved} solved</div>
+          <div class="podium-platform" style="height:${configs[i].h};">${configs[i].label}</div>
+        </div>
+      `).join('');
+    }
+
+    function renderTable() {
+      const tbody = document.getElementById('lb-tbody');
+      const langFilter = document.getElementById('lb-lang-filter')?.value || '';
+      const search = document.getElementById('lb-search')?.value.toLowerCase() || '';
+      const user = getCurrentUser();
+
+      let data = getLeaderboardData(currentTab);
+
+      if (langFilter) data = data.filter(u => u.language === langFilter);
+      if (search) data = data.filter(u =>
+        u.name.toLowerCase().includes(search) ||
+        u.username.toLowerCase().includes(search)
+      );
+
+      tbody.innerHTML = data.map((u, idx) => {
+        const rank = idx + 1;
+        const isMe = user && u.id === user.id;
+        const badge = BADGES[Math.min(rank - 1, BADGES.length - 1)];
+        const badgeCls = BADGE_CLASSES[Math.min(rank - 1, BADGE_CLASSES.length - 1)];
+
+        let rankDisplay;
+        if (rank === 1) rankDisplay = '<span class="rank-badge rank-1">1</span>';
+        else if (rank === 2) rankDisplay = '<span class="rank-badge rank-2">2</span>';
+        else if (rank === 3) rankDisplay = '<span class="rank-badge rank-3">3</span>';
+        else rankDisplay = `<span style="font-weight:700;color:var(--text-muted);">${rank}</span>`;
+
+        return `
+          <tr class="${isMe ? 'current-row' : ''}">
+            <td>${rankDisplay}</td>
+            <td>
+              <div style="display:flex;align-items:center;gap:.75rem;">
+                <div class="avatar avatar-sm" style="${getAvatarStyle(u.username)}">${getAvatarInitial(u.name)}</div>
+                <div>
+                  <div style="font-weight:600;font-size:.875rem;">${sanitize(u.name)} ${isMe ? '<span style="color:var(--color-primary);font-size:.75rem;">(You)</span>' : ''}</div>
+                  <div style="font-size:.75rem;color:var(--text-muted);">@${sanitize(u.username)}</div>
+                </div>
+              </div>
+            </td>
+            <td><strong>${u.displaySolved}</strong></td>
+            <td><strong>${formatNumber(u.displayPoints)}</strong></td>
+            <td>
+              <span style="color:var(--color-warning);">🔥</span>
+              <strong>${u.streak || 0}</strong>d
+            </td>
+            <td><span class="chip" style="font-size:.72rem;">${u.language || 'JS'}</span></td>
+            <td><span class="badge-pill ${badgeCls}">${badge}</span></td>
+          </tr>
+        `;
+      }).join('') || '<tr><td colspan="7" style="text-align:center;padding:3rem;color:var(--text-muted);">No users found</td></tr>';
+
+      // Show my rank card
+      const myRankCard = document.getElementById('my-rank-card');
+      const myRankText = document.getElementById('my-rank-text');
+      const myRankSub = document.getElementById('my-rank-sub');
+      if (user && myRankCard) {
+        const myIdx = data.findIndex(u => u.id === user.id);
+        if (myIdx !== -1) {
+          myRankCard.style.display = 'block';
+          myRankText.textContent = `Your rank: #${myIdx + 1} out of ${data.length} users`;
+          myRankSub.textContent = myIdx === 0 ? '🏆 You\'re #1!' : `${myIdx} users ahead of you. Keep practicing!`;
+        }
+      }
+    }
+
+    // Init
+    renderPodium();
+    renderTable();
+  </script>
+</body>
+</html>
