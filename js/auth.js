@@ -9,7 +9,7 @@ const AUTH_KEYS = {
 const AUTH_SCRIPT_URL = document.currentScript
   ? document.currentScript.src
   : new URL('js/auth.js', window.location.href).href;
-const SUPABASE_CONFIG_URL = new URL('supabase-config.js', AUTH_SCRIPT_URL).href;
+const SUPABASE_CONFIG_URL = new URL('supabase-config.js?v=20261206', AUTH_SCRIPT_URL).href;
 const SUPABASE_SDK_URL = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js';
 const PRODUCTION_SITE_URL = 'https://princebca-2028.github.io/AlphaCodex-2.0/';
 
@@ -171,11 +171,22 @@ async function loadCurrentProfile(client, authUser) {
     .from('profiles')
     .select('id, full_name, username, email, avatar_url, experience_level, preferred_language, created_at')
     .eq('id', authUser.id)
-    .single();
+    .maybeSingle();
 
   if (error) {
     currentUser = null;
-    throw new Error('Your account is authenticated, but its profile could not be loaded. Apply database/supabase-profiles.sql and confirm its trigger and RLS policies are active.');
+    if (error.code === '42501' || error.status === 401 || error.status === 403) {
+      throw new Error('Your profile query was denied. Run database/supabase-profiles.sql and verify the authenticated own-profile SELECT policy is active.');
+    }
+    if (error.code === '42P01' || error.code === 'PGRST205' || error.code === '42703' || error.code === 'PGRST204') {
+      throw new Error('The Supabase profiles table or required columns are missing. Run database/supabase-profiles.sql in the Supabase SQL Editor.');
+    }
+    console.error('Supabase profile query failed:', error.code || 'unknown error', error.message || 'No error detail returned.');
+    throw new Error('The profile query failed. Check the browser console for the Supabase error code, then verify the profiles schema and RLS policies.');
+  }
+  if (!data) {
+    currentUser = null;
+    throw new Error('No profile row exists for this account. Run the backfill section in database/supabase-profiles.sql, then verify the signup trigger is active.');
   }
 
   currentUser = mapProfile(authUser, data);
@@ -184,6 +195,16 @@ async function loadCurrentProfile(client, authUser) {
 
 async function refreshCurrentUser() {
   const client = await getSupabaseClient();
+  const { data: sessionData, error: sessionError } = await client.auth.getSession();
+  if (sessionError) {
+    currentUser = null;
+    throw new Error(sessionError.message || 'Unable to load your authentication session.');
+  }
+  if (!sessionData.session) {
+    currentUser = null;
+    return null;
+  }
+
   const { data, error } = await client.auth.getUser();
   if (error) {
     currentUser = null;

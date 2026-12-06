@@ -77,7 +77,7 @@ The login, registration, session, logout, and password-reset flows use the Supab
 
 1. Create a Supabase project and copy its **Project URL** and **publishable key** (or legacy `anon` key) from Project Settings → API.
 2. Set the development values in `js/supabase-config.js`. Set the production values to the same or a separate Supabase project. The file is public; only publishable/anon keys belong there. On GitHub Pages, configuration is static and must be included in the deployed site; GitHub Actions environment variables are not available to browser JavaScript at runtime.
-3. Run [`database/supabase-profiles.sql`](./database/supabase-profiles.sql) in the Supabase SQL Editor. It creates the profile table, signup trigger, unique usernames, and owner-only RLS policies. Do not use the legacy [`database/schema.sql`](./database/schema.sql) for Supabase; it targets a different database design.
+3. Run [`database/supabase-profiles.sql`](./database/supabase-profiles.sql) in the Supabase SQL Editor. It creates the profile table, signup/email-sync triggers, unique usernames, owner-only RLS policies, and backfills existing users when their auth metadata contains a usable full name. Check the final `auth_users_still_missing_profiles` count; users without usable full-name metadata need that metadata corrected before they can be backfilled. Do not use the legacy [`database/schema.sql`](./database/schema.sql) for Supabase; it targets a different database design.
 4. In Supabase Authentication → URL Configuration, set the Site URL to `https://princebca-2028.github.io/AlphaCodex-2.0/`. Add these allowed redirect URLs:
    - `https://princebca-2028.github.io/AlphaCodex-2.0/login.html`
    - `https://princebca-2028.github.io/AlphaCodex-2.0/reset-password.html`
@@ -85,7 +85,7 @@ The login, registration, session, logout, and password-reset flows use the Supab
 5. Enable email confirmations under Authentication → Providers → Email. Registration redirects to `login.html` after confirmation; password reset redirects to `reset-password.html`.
 6. Publish the configured files to GitHub Pages. Do not set local URLs in the production config. Authentication and profile access are verified through Supabase; client-side local storage is not treated as an authenticated session.
 
-The SQL creates `profiles` rows from Supabase Auth user metadata. Users can read their own profile and update only `full_name`, `username`, and `avatar_url`; profile creation and email synchronization are handled by a database trigger. Supabase Auth manages passwords; AlphaCodex never stores them in the profile table. Administrator access is not granted by signup and must be assigned through trusted Supabase server-side `app_metadata`; the static admin page alone is not an authorization boundary.
+The SQL creates `profiles` rows from Supabase Auth user metadata. Users can read their own profile and update only `full_name`, `username`, and `avatar_url`; profile creation is handled by a security-definer database trigger, so the browser does not need a profile INSERT policy. Email changes sync through a separate trigger. Supabase Auth manages passwords; AlphaCodex never stores them in the profile table. Administrator access is not granted by signup and must be assigned through trusted Supabase server-side `app_metadata`; the static admin page alone is not an authorization boundary.
 
 ### Authentication
 
