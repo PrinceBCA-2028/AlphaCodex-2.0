@@ -130,51 +130,7 @@ function renderProgressRing(user) {
 function renderHeatmap() {
   const container = document.getElementById('heatmap');
   if (!container) return;
-
-  const submissions = Storage.get('alphacodex_submissions') || [];
-  const user = getCurrentUser();
-  const userSubs = submissions.filter(s => s.userId === user.id);
-
-  // Count submissions per day (last 70 days = 10 weeks)
-  const dayCounts = {};
-  const today = new Date();
-  for (let i = 69; i >= 0; i--) {
-    const d = new Date(today);
-    d.setDate(d.getDate() - i);
-    const key = d.toISOString().split('T')[0];
-    dayCounts[key] = 0;
-  }
-  userSubs.forEach(s => {
-    const key = s.timestamp.split('T')[0];
-    if (dayCounts.hasOwnProperty(key)) dayCounts[key]++;
-  });
-
-  const days = Object.keys(dayCounts);
-
-  const cells = days.map(d => {
-    const count = dayCounts[d];
-    let level = 0;
-    if (count >= 1) level = 1;
-    if (count >= 2) level = 2;
-    if (count >= 4) level = 3;
-    if (count >= 6) level = 4;
-    return `<div class="heatmap-cell level-${level}" title="${d}: ${count} submissions"></div>`;
-  }).join('');
-
-  container.innerHTML = `
-    <div class="heatmap-grid" style="grid-template-columns:repeat(10,1fr);gap:3px;">${cells}</div>
-    <div class="heatmap-labels" style="margin-top:.6rem;">
-      <span>Less</span>
-      <div class="heatmap-legend">
-        <div class="heatmap-cell" style="width:10px;height:10px;background:var(--bg-tertiary);border-radius:2px;"></div>
-        <div class="heatmap-cell level-1" style="width:10px;height:10px;border-radius:2px;"></div>
-        <div class="heatmap-cell level-2" style="width:10px;height:10px;border-radius:2px;"></div>
-        <div class="heatmap-cell level-3" style="width:10px;height:10px;border-radius:2px;"></div>
-        <div class="heatmap-cell level-4" style="width:10px;height:10px;border-radius:2px;"></div>
-      </div>
-      <span>More</span>
-    </div>
-  `;
+  container.innerHTML = '<p style="color:var(--text-muted);font-size:.875rem;">Activity data will appear when submission history is connected.</p>';
 }
 
 /* ── Language Breakdown ── */
@@ -229,12 +185,6 @@ function renderDailyChallenge() {
     <h3 style="margin-bottom:.5rem;">${p.title}</h3>
     <div style="display:flex;align-items:center;gap:.75rem;margin-bottom:1rem;">
       ${getDifficultyBadge(p.difficulty)}
-      <span style="font-size:.8rem;color:var(--text-muted);">
-        <i class="fa-solid fa-users"></i> ${formatNumber(p.submissions)} submissions
-      </span>
-      <span style="font-size:.8rem;color:var(--text-muted);">
-        <i class="fa-solid fa-check-circle"></i> ${p.acceptance}% acceptance
-      </span>
     </div>
     <p style="font-size:.875rem;margin-bottom:1.25rem;">${p.description.replace(/<[^>]*>/g,'').slice(0,120)}...</p>
     <a href="problem-detail.html?id=${p.id}" class="btn btn-primary btn-sm">

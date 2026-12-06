@@ -69,8 +69,6 @@ function applyFilters() {
   filteredProblems.sort((a, b) => {
     if (sort === 'id')           return a.id - b.id;
     if (sort === 'id-desc')      return b.id - a.id;
-    if (sort === 'acceptance')   return b.acceptance - a.acceptance;
-    if (sort === 'submissions')  return b.submissions - a.submissions;
     if (sort === 'difficulty') {
       const dMap = { Easy: 1, Medium: 2, Hard: 3 };
       return dMap[a.difficulty] - dMap[b.difficulty];
@@ -97,7 +95,7 @@ function renderTable() {
 
   if (page.length === 0) {
     tbody.innerHTML = `
-      <tr><td colspan="7">
+      <tr><td colspan="6">
         <div class="empty-state">
           <div class="empty-icon">🔍</div>
           <h3>No problems found</h3>
@@ -111,6 +109,7 @@ function renderTable() {
 
   tbody.innerHTML = page.map(p => {
     const isSolved = solved.has(p.id);
+    const isBookmarked = getBookmarkedProblems().includes(p.id);
     return `
       <tr onclick="location.href='problem-detail.html?id=${p.id}'">
         <td>
@@ -126,14 +125,11 @@ function renderTable() {
         <td style="max-width:120px;">
           ${(p.tags||[]).slice(0,2).map(t => `<span class="tag">${t}</span>`).join(' ')}
         </td>
-        <td style="white-space:nowrap;">
-          <span style="font-size:.75rem;color:var(--text-muted);">Unavailable</span>
-        </td>
         <td>
           <div style="display:flex;gap:.35rem;">
             <button class="btn btn-sm btn-ghost" title="Toggle bookmark"
               onclick="event.stopPropagation(); toggleBookmark(${p.id}); renderTable();">
-              <i class="fa-regular fa-bookmark"></i>
+              <i class="${isBookmarked ? 'fa-solid' : 'fa-regular'} fa-bookmark"></i>
             </button>
             <a href="problem-detail.html?id=${p.id}" class="btn btn-sm ${isSolved ? 'btn-secondary' : 'btn-primary'}"
                onclick="event.stopPropagation()">

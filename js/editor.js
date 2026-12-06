@@ -222,10 +222,6 @@ function initEditor() {
 
   editor.setSize('100%', '100%');
 
-  // Set initial code from problem solution
-  if (currentProblem && currentProblem.solution && currentProblem.solution.js) {
-    editor.setValue(currentProblem.solution.js.replace(/^\/\/ .*\n/, ''));
-  }
 }
 
 /* ── Language Selector ── */

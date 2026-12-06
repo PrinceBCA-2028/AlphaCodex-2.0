@@ -429,6 +429,7 @@ async function updateNavAuth() {
 }
 
 function markProblemAttempted(problemId) {
+  if (!Number.isInteger(problemId) || problemId < 1) return [];
   const attempted = Storage.get(AUTH_KEYS.ATTEMPTED) || [];
   if (!attempted.includes(problemId)) {
     attempted.push(problemId);
